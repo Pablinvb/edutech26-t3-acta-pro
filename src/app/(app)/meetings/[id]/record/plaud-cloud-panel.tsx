@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/compon
  * La clave temporal vive solo en memoria de este componente.
  */
 export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
+  const router = useRouter();
   const [key, setKey] = useState("");
   const [ids, setIds] = useState<string[]>([]);
   const [fileId, setFileId] = useState("");
@@ -72,6 +74,34 @@ export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
     }
   }
 
+  async function transcribir() {
+    if (!sessionId || !window.confirm(
+      "¿Autorizas una única transcripción real con Deepgram? Puede consumir créditos. No se repetirá automáticamente."
+    )) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/capture/sessions/${sessionId}/transcription`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ proveedor: "deepgram" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string; estado?: string; intervenciones?: number;
+      };
+      if (!res.ok) throw new Error(data.error || "Deepgram rechazó la transcripción.");
+      if (data.estado !== "completed" || !data.intervenciones) {
+        throw new Error("La transcripción no contiene palabras legibles. No vuelvas a solicitarla sin revisar la captura.");
+      }
+      router.push(`/meetings/${meetingId}/speakers`);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo transcribir.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -127,6 +157,11 @@ export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
             key.length < 20}>
           {busy ? "Importando audio…" : "Importar audio a esta reunión"}
         </Button>
+        {sessionId ? (
+          <Button variant="secondary" disabled={busy} onClick={() => void transcribir()}>
+            Transcribir con Deepgram (requiere confirmación, puede generar coste)
+          </Button>
+        ) : null}
         <p className="text-xs text-ink-muted">
           La importación no solicita Deepgram. Las transcripciones de pago requieren autorización separada.
           Una importación interrumpida debe revisarse antes de reintentar para evitar duplicados.
