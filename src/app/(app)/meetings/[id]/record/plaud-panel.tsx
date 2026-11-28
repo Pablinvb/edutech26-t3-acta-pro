@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CaptureState } from "@/lib/capture/state";
 import { formatClock } from "@/lib/utils";
+import { PlaudCloudPanel } from "@/app/(app)/meetings/[id]/record/plaud-cloud-panel";
 
 export interface EstadoVinculacion {
   puedeVincular: boolean;
@@ -145,7 +146,9 @@ export function PlaudPanel({
   const estado = sesion?.state ?? "disconnected";
 
   return (
-    <Card>
+    <div className="space-y-5">
+      <PlaudCloudPanel meetingId={meetingId} />
+      <Card>
       <CardHeader>
         <span className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle>Dispositivo PLAUD</CardTitle>
@@ -243,7 +246,8 @@ export function PlaudPanel({
           subiendo un archivo de audio: las dos opciones producen el mismo acta.
         </p>
       </CardBody>
-    </Card>
+      </Card>
+    </div>
   );
 }
 
