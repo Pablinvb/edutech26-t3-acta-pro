@@ -17,7 +17,7 @@ acta objetivo, editable, firmado y trazable.
 
 ## Problema
 
-La gestión tradicional de reuniones escolares exige múltiples tareas manuales antes, durante y después del encuentro. La coordinación, el registro de información, la redacción de actas y el seguimiento de acuerdos generan **sobrecarga administrativa, pérdida de tiempo y menor productividad docente**.
+Antes de la reunión, el docente intercambia mensajes con la familia y contrasta los horarios propuestos con sus horas de atención. Durante el encuentro, debe escuchar y tomar notas a la vez. Después, redacta el acta y revisa qué acuerdos siguen pendientes. **El tiempo administrativo se acumula desde la solicitud de la cita hasta el seguimiento del último compromiso.**
 
 ### Diagrama de flujo AS-IS
 
@@ -25,7 +25,7 @@ La gestión tradicional de reuniones escolares exige múltiples tareas manuales 
 
 ## Solución
 
-**Acta Pro** propone una gestión inteligente de reuniones: un chatbot ayuda a coordinar los encuentros, la IA prepara un borrador del acta a partir de la transcripción consentida y el docente revisa y aprueba el documento antes de la firma. Un tablero centraliza los compromisos, sus responsables y fechas.
+**Acta Pro** acompaña al docente desde la coordinación de la cita hasta el seguimiento de los acuerdos. En el flujo propuesto, un chatbot ayuda a la familia a elegir un horario de atención y registra la cita en Google Calendar. El docente importa el encuentro a Acta Pro y, con el consentimiento de quienes participan, obtiene una transcripción. La IA prepara un borrador que el docente puede contrastar con lo dicho, corregir y aprobar antes de la firma. Cada compromiso queda asociado a un responsable y una fecha.
 
 ### Diagrama de gestión inteligente con Acta Pro (TO-BE)
 
@@ -44,7 +44,7 @@ La gestión tradicional de reuniones escolares exige múltiples tareas manuales 
 
 ### Antes de la reunión · Agendar una cita
 
-El flujo de coordinación comienza cuando una familia solicita una reunión por **WhatsApp**, **Telegram** o el **chat de la aplicación web de Acta Pro**.
+La familia solicita una cita por **WhatsApp**, **Telegram** o el **chat de Acta Pro**. Estos son los tres canales previstos para el asistente de coordinación. El repositorio documenta la importación desde Google Calendar. La validación de cada canal debe cubrir desde el primer mensaje hasta la creación del evento.
 
 | Paso | Qué ocurre |
 | --- | --- |
@@ -53,23 +53,47 @@ El flujo de coordinación comienza cuando una familia solicita una reunión por 
 | Confirmación | La familia elige una de las opciones. Al confirmar la cita, se crea el evento en **Google Calendar**. |
 | Preparación | Desde **Acta Pro**, el docente selecciona la cita de Google Calendar y la importa a la aplicación web. Al iniciar la reunión, verifica quiénes participan y solicita su consentimiento para grabar. |
 
-### Durante y después de la reunión · Del consentimiento al seguimiento
+El docente puede preparar la reunión en Acta Pro una vez que la cita figura en su calendario.
 
 ```mermaid
-flowchart TD
-    A["Verificar los participantes de la reunión"] --> B{"¿Todos dieron su consentimiento?"}
-    B -->|Pendiente| C["Micrófono desactivado"]
-    B -->|Sí| D["Transcribir y confirmar quién habló"]
-    D --> E["Generar borrador con referencias a la transcripción"]
-    E --> F{"¿El docente aprueba el acta?"}
-    F -->|Requiere ajustes| G["Consultar el fragmento y corregir"]
-    G --> F
-    F -->|Aprobada| H["Recoger firmas y archivar el PDF"]
-    H --> I["Dar seguimiento a los compromisos"]
-    classDef etapa fill:transparent,stroke:#579FFF
-    classDef decision fill:transparent,stroke:#A06300
-    class A,C,D,E,G,H,I etapa
-    class B,F decision
+flowchart LR
+    A["Solicitud de la familia"] --> B["El chatbot propone horarios"]
+    B --> C{"¿La familia elige una opción?"}
+    C -->|Pide otra hora| B
+    C -->|Confirma| D["Cita en Google Calendar"]
+    D --> E["El docente importa la cita"]
+    classDef etapa fill:transparent,stroke:#21875b
+    class A,B,C,D,E etapa
+    linkStyle default stroke:#21875b
+```
+
+### Durante y después de la reunión · Del consentimiento al seguimiento
+
+**Registro de la reunión**
+
+```mermaid
+flowchart LR
+    A["Verificar participantes"] --> B{"¿Todos consienten la grabación?"}
+    B -->|Pendiente o denegado| C["Mantener el micrófono apagado"]
+    B -->|Sí| D["Transcribir e identificar a los hablantes"]
+    D --> E["Generar el borrador con referencias"]
+    classDef etapa fill:transparent,stroke:#21875b
+    class A,B,C,D,E etapa
+    linkStyle default stroke:#21875b
+```
+
+**Revisión del acta y seguimiento**
+
+```mermaid
+flowchart LR
+    A["El docente revisa el borrador"] --> B{"¿Aprueba el acta?"}
+    B -->|Requiere ajustes| C["Consultar la transcripción y corregir"]
+    C --> A
+    B -->|Sí| D["Recoger firmas y archivar el PDF"]
+    D --> E["Registrar el avance de los compromisos"]
+    classDef etapa fill:transparent,stroke:#21875b
+    class A,B,C,D,E etapa
+    linkStyle default stroke:#21875b
 ```
 
 **Resultado del MVP.** El PDF firmado queda archivado con una huella de integridad. El tablero muestra el compromiso, su responsable y la fecha acordada para que el docente registre el avance.
@@ -96,6 +120,8 @@ Al corte de las 17:00 del 27 de noviembre de 2026, el historial registraba 32 co
 | Sincronización remota y despliegue | 26 nov 2026 | 7 | [5b2e72f](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/5b2e72f) … [0934382](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/0934382) — 9 migraciones aplicadas al proyecto remoto, publicación en Netlify, dos regresiones corregidas |
 | Preparación del piloto institucional | 27 nov 2026, 06:25–14:06 | 7 | [703e1be](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/703e1be) … [e062743](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/e062743) — aislamiento entre instituciones, identidad de firmantes, generación en segundo plano, CSP, integración continua |
 
+El 28 de noviembre se documentó el recorrido de agendamiento por chatbot y la importación de la cita. [Ver el cambio en el README](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/07051c4a418c3eeec61628217690bede05d17101).
+
 ## Arquitectura del MVP
 
 ```mermaid
@@ -106,11 +132,12 @@ flowchart TD
     A -->|"Generación del borrador"| I["Claude · API de Anthropic"]
     A -->|"Sesiones, compromisos y PDF"| S["Supabase"]
     A -->|"Correo y código de verificación"| R["Resend"]
+    B["Chatbot · WhatsApp, Telegram o web"] -.->|"Agendamiento previsto"| G
     G["Google Calendar"] -->|"Reuniones seleccionadas"| A
     classDef app fill:transparent,stroke:#71B1FF
     classDef servicio fill:transparent,stroke:#579FFF
     class A app
-    class N,D,I,S,R,G servicio
+    class N,D,I,S,R,G,B servicio
 ```
 
 | Tecnología | Función en el proyecto |
@@ -121,20 +148,22 @@ flowchart TD
 | JavaScript y Node.js | Scripts de verificación y mantenimiento. |
 | GitHub Actions y Netlify | Comprobaciones de integración continua y despliegue de la aplicación. |
 
+La línea discontinua representa el agendamiento descrito por el equipo. La conexión de Google Calendar a Acta Pro permite al docente importar una cita seleccionada.
+
 Deepgram transcribe el audio capturado en el navegador. El diseño del proyecto contempla PLAUD como grabadora opcional, con la conexión directa al MVP pendiente de confirmación. Resend permite enviar el acta y, cuando se habilita la firma verificada, entrega al representante el código necesario para firmar.
 
 ## Impacto previsto
 
-El modelo propone una suscripción institucional según el número de docentes y el volumen de actas. El piloto deberá comprobar si el tiempo de documentación se reduce de 30 a 5 minutos por reunión. Con 50 docentes y cuatro reuniones mensuales por docente, esa hipótesis equivale a unas **83,3 horas recuperadas al mes**.
+El modelo propone una suscripción institucional según el número de docentes y el volumen de actas. El piloto deberá comprobar si el tiempo de documentación se reduce de 30 a 5 minutos por reunión. Para evaluar el chatbot, se medirá por separado cuánto transcurre desde la solicitud de la familia hasta la confirmación de la cita. Con 50 docentes y cuatro reuniones mensuales por docente, el ahorro previsto en documentación equivale a unas **83,3 horas recuperadas al mes**.
 
-## Lo que **no** hace
+## Alcance y responsabilidades
 
 - **No decide nada sobre el estudiante.** Propone un borrador; la redacción
   final es responsabilidad de quien firma.
 - **No otorga validez legal.** La firma manuscrita digitalizada es un trazo
   dibujado en pantalla, no una firma electrónica certificada.
 - **No conserva el audio.** Se elimina en cuanto termina la transcripción.
-- **No está abierto a estudiantes ni representantes.** No existe ese rol.
+- **Acceso al panel.** El docente gestiona las reuniones y actas desde su sesión. La solicitud de cita por chat es un canal de coordinación para la familia y no concede acceso al expediente.
 
 ---
 
@@ -189,8 +218,7 @@ la clave publicable, sin pasar por la aplicación.
 
 ## Pruebas
 
-**420 comprobaciones automatizadas**, todas ejecutadas. Ninguna cifra de aquí
-está estimada.
+El registro del proyecto recoge **420 comprobaciones** en cuatro bancos principales (156 unitarias, 186 de seguridad SQL, 18 de concurrencia y 60 de integración). La tabla incluye además verificaciones de instalación, restauración y recorridos completos. Estas cifras corresponden al MVP documental. La validación del agendamiento por canal queda pendiente de evidencia en este README.
 
 | Banco | Resultado |
 | --- | --- |
@@ -212,14 +240,15 @@ Lo que las pruebas **no** cubren está declarado en
 
 ## Estado del despliegue
 
-| | Estado |
+Estado recogido en la documentación de despliegue del proyecto.
+
+| Componente | Estado documentado |
 | --- | --- |
-| Aplicación | Netlify (plan gratuito), con **acceso privado** activo |
+| Aplicación | Netlify (plan gratuito), con **acceso privado** |
 | Base de datos | Supabase, 12 de 12 migraciones aplicadas |
 | Integración continua | GitHub Actions, y las comprobaciones **dentro** del comando de construcción: si fallan, no se publica y la versión en pie se queda en pie |
 
-Hay un borrador validado pendiente de promover. La transición está preparada y
-documentada en [`docs/TRANSICION_FIRMA_VERIFICADA.md`](docs/TRANSICION_FIRMA_VERIFICADA.md),
+El procedimiento para promover la versión con firma verificada está documentado en [`docs/TRANSICION_FIRMA_VERIFICADA.md`](docs/TRANSICION_FIRMA_VERIFICADA.md),
 incluido un procedimiento de recuperación que **no reabre la vía insegura de
 firma**.
 
@@ -467,6 +496,7 @@ demostración y su respuesta viene marcada como simulada.
 
 | Documento | De qué trata |
 | --- | --- |
+| [Modelo de negocio](Acta_Pro_Modelo_de_Negocio.pdf) | Propuesta de valor y modelo institucional |
 | [`SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md) | Arquitectura de seguridad y límites honestos |
 | [`SECURITY_TEST_REPORT.md`](docs/SECURITY_TEST_REPORT.md) | Qué se probó, y qué **no** |
 | [`PROTECCION_DATOS.md`](docs/PROTECCION_DATOS.md) | Carpeta para el piloto: encargados, conservación, derechos |
