@@ -29,7 +29,9 @@
     "test:free": "npm run test && npm run test:integration && npm run test:e2e && npm run test:e2e:local",
     "plaud:diagnostico": "node scripts/plaud-diagnostico.mjs",
     "plaud:import:cli": "node scripts/plaud-cli-import.mjs",
-    "test:plaud:cli": "node --test tests/unit/plaud-cli-import.test.mjs"
+    "test:plaud:cli": "node --test tests/unit/plaud-cli-import.test.mjs",
+    "plaud:cloud:bridge": "node scripts/plaud-cloud-bridge.mjs",
+    "test:plaud:bridge": "node --test tests/unit/plaud-cloud-bridge.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
