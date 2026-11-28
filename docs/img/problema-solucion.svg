@@ -27,8 +27,9 @@
 
   <g fill="#C9D6E8" font-size="16">
     <circle cx="80" cy="212" r="4" fill="#DA3633"/>
-    <text x="98" y="207" fill="#E6EDF7" font-size="17" font-weight="600">El acuerdo vive en una libreta</text>
-    <text x="98" y="231">Cada docente anota a su manera. Nadie más puede leerlo.</text>
+    <text x="98" y="207" fill="#E6EDF7" font-size="17" font-weight="600">La carga administrativa del docente</text>
+    <text x="98" y="231">El docente toma notas mientras atiende a la familia y luego</text>
+    <text x="98" y="250">redacta el acta y registra los acuerdos de forma manual.</text>
 
     <circle cx="80" cy="282" r="4" fill="#DA3633"/>
     <text x="98" y="277" fill="#E6EDF7" font-size="17" font-weight="600">Nadie sabe si se cumplió</text>
