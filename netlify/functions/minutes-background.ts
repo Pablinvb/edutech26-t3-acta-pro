@@ -4,8 +4,9 @@ import { SupabaseRepository } from "../../src/lib/data/supabase-repository";
 import {
   dispatchToken,
   generationFingerprint,
+  realGenerationAfterDemo,
 } from "../../src/lib/anthropic/jobs";
-import { generadorRegistrado, generarBorrador } from "../../src/lib/anthropic/provider";
+import { generadorRegistrado, generarBorrador, proveedorConfigurado } from "../../src/lib/anthropic/provider";
 import { ApiError } from "../../src/lib/api/error";
 
 export default async function handler(request: Request) {
@@ -47,7 +48,10 @@ export default async function handler(request: Request) {
         .filter((p) => p.speaker_label)
         .map((p) => [p.speaker_label!, p.display_name]),
     );
-    if (generationFingerprint(detail, segments, speakers) !== job.fingerprint)
+    const inputFingerprint = generationFingerprint(detail, segments, speakers);
+    const realAfterDemo = proveedorConfigurado() === "anthropic" &&
+      realGenerationAfterDemo(inputFingerprint) === job.fingerprint;
+    if (inputFingerprint !== job.fingerprint && !realAfterDemo)
       throw new Error("La transcripción cambió.");
     const reservation = await db
       .from("generation_jobs")

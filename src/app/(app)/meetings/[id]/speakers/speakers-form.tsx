@@ -31,10 +31,12 @@ function SaveButton() {
 }
 
 export function SpeakersForm({
+  usesClaude,
   meetingId,
   speakers,
   participants,
 }: {
+  usesClaude: boolean;
   meetingId: string;
   speakers: SpeakerSample[];
   participants: MeetingParticipant[];
@@ -48,6 +50,7 @@ export function SpeakersForm({
   const order = speakers.map((speaker) => speaker.label);
 
   async function generate() {
+    if (usesClaude && !window.confirm("¿Autorizar que ACTA PRO envíe los datos de esta reunión y su transcripción a Claude si necesita generar un nuevo borrador? Puede consumir créditos.")) return;
     setGenerating(true);
     setGenerationError(null);
     try {

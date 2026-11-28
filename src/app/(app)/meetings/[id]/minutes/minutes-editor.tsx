@@ -122,8 +122,7 @@ export function MinutesEditor({
 
       {generator === "demo" ? (
         <Alert tone="review" title="Modo demostración">
-          Este borrador no fue producido por un modelo de lenguaje: proviene de un generador determinístico con datos
-          ficticios. Configure ANTHROPIC_API_KEY para generar actas reales.
+          Esta versión se generó con el proveedor de demostración. Se conserva como evidencia de prueba.
         </Alert>
       ) : null}
 

@@ -14,6 +14,10 @@ export function generationFingerprint(
     .digest("hex");
 }
 
+export function realGenerationAfterDemo(inputFingerprint: string) {
+  return createHash("sha256").update("anthropic:transcripcion-v1:" + inputFingerprint).digest("hex");
+}
+
 export function dispatchToken(jobId: string) {
   return createHmac("sha256", getEnv().SUPABASE_SERVICE_ROLE_KEY!)
     .update("acta/generation/" + jobId)
@@ -72,6 +76,14 @@ export async function enqueue(
 ) {
   const db = createSupabaseAdminClient();
   const table = db.from("generation_jobs");
+  if (getEnv().ACTA_MINUTES_PROVIDER === "anthropic") {
+    const previous = await table.select("state,generator").eq("meeting_id", meetingId)
+      .eq("institution_id", institutionId).eq("fingerprint", fingerprint).maybeSingle();
+    if (previous.error) throw new Error("No se pudo verificar el trabajo previo.");
+    if (!previous.data || (previous.data.state === "completed" && previous.data.generator === "demo")) {
+      fingerprint = realGenerationAfterDemo(fingerprint);
+    }
+  }
   const { error } = await table.upsert(
     {
       meeting_id: meetingId,
