@@ -2,6 +2,7 @@ import { signatureMethodLabel } from "@/lib/signature-method";
 import type { Metadata } from "next";
 
 import { Alert } from "@/components/ui/alert";
+import { ButtonLink } from "@/components/ui/button";
 import { MeetingHeader } from "@/components/meeting-header";
 import { SignPanel, type Signer } from "@/app/(app)/meetings/[id]/sign/sign-panel";
 import { loadMeeting, requireStage } from "@/app/(app)/meetings/[id]/meeting-context";
@@ -69,6 +70,10 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
 
   const representativeEmail = detail.representatives.find((rep) => rep.email)?.email ?? null;
   const hasRepresentative = signers.some((signer) => signer.role === "representative");
+  const otherParticipants = detail.participants.filter(p => p.participant_type === "other");
+  const linkedRepresentatives = detail.representatives.filter(r => Boolean(r.email));
+  const signingRepresentative = detail.participants.find(p => p.participant_type === "representative");
+  const verifiedRepresentative = signingRepresentative && linkedRepresentatives.find(r => r.id === signingRepresentative.participant_ref_id);
 
   return (
     <div className="space-y-8">
@@ -81,9 +86,32 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
           ))}
         </ul>
       )}
-      {!hasRepresentative ? (
-        <Alert tone="danger" title="Falta el representante entre los participantes">
-          El acta requiere la firma de la persona docente y la del representante. Vuelva al paso de participantes.
+      {!hasRepresentative || !verifiedRepresentative ? (
+        <Alert tone="danger" title="Falta vincular al representante para la firma">
+          <p>La persona registrada como «Otro participante» no es reconocida como representante legal.
+            No se ha borrado a nadie: ACTA PRO conserva su participación y sus intervenciones, pero
+            la firma exige el rol «Representante» asociado al estudiante y un correo registrado
+            para enviar el código de verificación.</p>
+          {otherParticipants.length > 0 ? (
+            <p className="mt-2">Participantes registrados como «Otro»:
+              {" "}{otherParticipants.map(p => p.display_name).join(", ")}.
+              Confirme quién es legalmente el representante antes de corregir su rol.</p>
+          ) : null}
+          {linkedRepresentatives.length > 0 ? (
+            <p className="mt-2">El estudiante tiene representantes con correo registrados:
+              {" "}{linkedRepresentatives.map(r => r.full_name).join(", ")}.
+              Es necesario asociar el participante correcto sin perder su consentimiento ni sus hablantes.</p>
+          ) : (
+            <p className="mt-2">No consta un representante del estudiante con correo registrado.
+              Primero hay que registrar y verificar esa relación; cambiar únicamente la etiqueta
+              no sería suficiente para habilitar una firma auténtica.</p>
+          )}
+          <p className="mt-2">No vuelva a confirmar la lista de participantes de una reunión aprobada:
+            podría reemplazar participantes y alterar la asociación con la transcripción. La corrección
+            debe realizarse mediante un flujo de rectificación con auditoría.</p>
+          <ButtonLink href={`/meetings/${id}/participants`} size="sm" className="mt-3">
+            Consultar participantes
+          </ButtonLink>
         </Alert>
       ) : (
         <SignPanel
