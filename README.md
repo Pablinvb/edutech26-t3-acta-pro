@@ -8,6 +8,7 @@ reuniones en actas digitales, organizando acuerdos, responsables y compromisos.
 Convierte una reunión escolar grabada **con consentimiento** en un borrador de
 acta objetivo, editable, firmado y trazable.
 
+
 > ACTA PRO produce **evidencia institucional trazable**. No otorga validez legal
 > automática ni sustituye una firma electrónica certificada. La validez del
 > documento depende de las políticas de la institución y de la normativa
