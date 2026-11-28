@@ -152,3 +152,36 @@ Merece la pena conocerlas, porque son las que han encontrado fallos reales:
   ruta del servidor, falla.
 - **La prueba de sincronía de la documentación** también: al documentar una ruta
   inexistente, falla.
+
+---
+
+## 8. Si las pruebas de integración fallan, mire primero si la base ha derivado
+
+Esto costó una diagnosis entera, así que queda escrito.
+
+Las migraciones nuevas se pueden aplicar a mano con `psql` mientras se
+escriben, y es cómodo. El problema llega cuando el archivo se sigue editando
+después: la base de desarrollo se queda con la versión que se aplicó, el
+archivo tiene otra, y **nada avisa**. Las pruebas empiezan a fallar por objetos
+que faltan —un índice, una guarda de un disparador— y el síntoma no se parece a
+la causa.
+
+En un caso real de este proyecto, cuatro pruebas del barrido de capturas
+fallaron porque a la base le faltaba un índice único añadido al archivo de
+migración después de aplicarlo. El código estaba bien: ejecutado a mano contra
+una fila sembrada, el barrido funcionaba. Lo que no estaba bien era la base.
+
+**La comprobación es una orden:**
+
+```powershell
+npx supabase db reset
+```
+
+Rehace la base local desde el historial completo de migraciones. Si las pruebas
+pasan después, el problema era la deriva. Tarda un par de minutos y borra los
+datos locales, que son de prueba.
+
+Y una regla que se deduce de ahí: **una migración se da por aplicada cuando se
+aplica desde el historial**, no cuando se ejecutó su SQL alguna vez.
+`npm run verify:clean-install` lo comprueba sobre una pila desechable, sin tocar
+la de desarrollo.

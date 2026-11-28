@@ -496,9 +496,17 @@ export async function recuperarInterrumpidas(
       // describe «esto llevaba horas abandonado».
       await cerrarSinEvento(sesion, "Captura interrumpida sin actividad.");
       cerradas.push(sesion.id);
-    } catch {
-      // Se omite el identificador en el registro: ya va en el resultado.
-      console.error("[acta-pro] no se pudo cerrar una captura interrumpida");
+    } catch (fallo) {
+      // Se registra el **motivo**, no solo que falló. Un `catch` mudo aquí es
+      // lo que hizo que un barrido que no cerraba nada pareciera un barrido que
+      // no encontraba nada: dos problemas distintos con el mismo síntoma.
+      //
+      // El identificador se omite -ya va en el resultado- y del error se toma
+      // solo su mensaje, que en esta capa es nuestro y no del proveedor.
+      console.error(
+        "[acta-pro] no se pudo cerrar una captura interrumpida:",
+        fallo instanceof Error ? fallo.message : typeof fallo,
+      );
     }
   }
 

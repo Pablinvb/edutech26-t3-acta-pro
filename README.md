@@ -176,26 +176,27 @@ la clave publicable, sin pasar por la aplicación.
 
 ## Pruebas
 
-**559 comprobaciones automatizadas**, todas ejecutadas. Ninguna cifra de aquí
+**608 comprobaciones automatizadas**, todas ejecutadas. Ninguna cifra de aquí
 está estimada, y **ninguna consume crédito de ningún proveedor**: los niveles que
 sí cuestan dinero están aparte y exigen autorización expresa. El reparto completo,
 en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
 
 | Banco | Resultado |
 | --- | --- |
-| Unitarias (Vitest) | 211 / 211 |
+| Unitarias (Vitest) | 224 / 224 |
 | SQL de seguridad | 203 / 203 · 10 archivos |
 | Concurrencia (dos conexiones reales) | 18 / 18 |
-| Integración contra Supabase local | 84 / 84 · 9 archivos |
+| Integración contra Supabase local | 94 / 94 · 9 archivos |
 | └ de ellas, aislamiento entre dos instituciones por la API | 16 / 16 |
 | └ de ellas, el recorrido integral de captura hasta el PDF | 15 / 15, doce pasos |
+| Paquete Swift de Connect en macOS | 26 / 26 · Swift 6.3.3 |
 | Instalación limpia sobre pila desechable | 16 / 16 |
 | Restauración del respaldo sobre un Supabase nuevo | 9 / 9 |
 | Verificación contra el proyecto remoto real | 16 / 16, residuo cero |
 | Recorrido E2E en modo demostración | 1 / 1 |
 | Recorrido completo con Supabase local, de la reunión al PDF | 1 / 1, quince pasos |
 
-Las dos filas sangradas **no se suman**: son subconjuntos de las 84 de
+Las dos filas sangradas **no se suman**: son subconjuntos de las 94 de
 integración, y contarlas aparte inflaría la cifra. Fue el error que tuvo este
 mismo recuento en una versión anterior del README.
 
