@@ -12,16 +12,7 @@ La gestión tradicional de reuniones escolares exige múltiples tareas manuales 
 
 ### Diagrama de flujo AS-IS
 
-```mermaid
-flowchart TD
-    A["01 · ANTES<br/>Coordinación manual<br/>Intercambio de mensajes<br/>Conflictos de horarios"] --> B["02 · DURANTE<br/>Registro manual de notas<br/>Información dispersa<br/>Acuerdos sin estructurar"]
-    B --> C["03 · DESPUÉS<br/>Redacción manual de actas<br/>Recopilación de firmas<br/>Seguimiento manual"]
-    C --> D["SOBRECARGA ADMINISTRATIVA<br/>Pérdida de tiempo · Menor productividad · Escasa trazabilidad"]
-    classDef etapa fill:#FFF5F5,color:#7F1D1D,stroke:#DC2626,stroke-width:1px
-    classDef impacto fill:#991B1B,color:#FFFFFF,stroke:#DC2626,stroke-width:2px
-    class A,B,C etapa
-    class D impacto
-```
+![Gestión tradicional de reuniones](docs/img/problema-as-is.svg)
 
 ## Solución
 
@@ -29,16 +20,7 @@ flowchart TD
 
 ### Diagrama de gestión inteligente con Acta Pro (TO-BE)
 
-```mermaid
-flowchart TD
-    A["01 · ANTES<br/>Chatbot de coordinación<br/>Organización de horarios<br/>Preparación de la reunión"] --> B["02 · DURANTE<br/>Consentimiento y transcripción<br/>Procesamiento con IA<br/>Identificación de acuerdos"]
-    B --> C["03 · DESPUÉS<br/>Borrador y revisión docente<br/>Aprobación, firma y archivo<br/>Seguimiento de compromisos"]
-    C --> D["EFICIENCIA OPERATIVA ESPERADA<br/>Ahorro de tiempo · Mayor productividad · Trazabilidad digital"]
-    classDef etapa fill:#102948,color:#FFFFFF,stroke:#579FFF,stroke-width:1px
-    classDef impacto fill:#164889,color:#FFFFFF,stroke:#71B1FF,stroke-width:2px
-    class A,B,C etapa
-    class D impacto
-```
+![Gestión inteligente con Acta Pro](docs/img/solucion-to-be.svg)
 
 <details>
 <summary>Ver la ilustración original del problema y la solución</summary>
