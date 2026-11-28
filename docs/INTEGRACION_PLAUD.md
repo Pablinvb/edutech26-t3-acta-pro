@@ -30,22 +30,28 @@ De ahí se sigue una consecuencia que conviene asumir antes de diseñar nada:
 Hace falta **una aplicación intermediaria nativa**. No es una preferencia de
 diseño, es la única vía que el SDK ofrece.
 
-## 2. ¿Su NotePin es compatible? Probablemente, pero hay que comprobarlo
+## 2. El dispositivo: serie `880`, y no está en la tabla
 
-La documentación menciona dos dispositivos, identificados por el prefijo del
-número de serie:
+**Comprobado el 2026-11-28: el número de serie empieza por `880`.**
 
-| Prefijo | Modelo documentado |
-| --- | --- |
-| `881` | Plaud **NotePro** |
-| `882` | Plaud **NotePin S** |
+La documentación del SDK identifica los modelos soportados por el prefijo de
+serie, y solo enumera dos:
 
-**La documentación nombra el «NotePin S», no el «NotePin» a secas.** Si su
-dispositivo es un NotePin de la generación anterior, no aparece en la tabla de
-modelos soportados y no puedo afirmar que funcione.
+| Prefijo | Modelo documentado | ¿El suyo? |
+| --- | --- | --- |
+| `881` | Plaud **NotePro** | No |
+| `882` | Plaud **NotePin S** | No |
+| `880` | **No aparece en la documentación** | **Sí** |
 
-**Qué hacer:** mire el número de serie de su dispositivo. Si empieza por `882`,
-está en la lista. Si empieza por otra cosa, es la primera pregunta para PLAUD.
+Esto no significa que el dispositivo sea incompatible. Significa que **la
+documentación pública no lo cubre**, y que no hay forma de afirmar que el SDK
+lo reconozca sin preguntarlo o sin probarlo con credenciales.
+
+Es, con diferencia, el bloqueo más importante de los que hay: si el `880` no
+está soportado por PLAUD Embedded, ninguna de las piezas construidas sirve para
+*ese* aparato —seguirían sirviendo para un `881` o `882`—.
+
+**Es la primera pregunta para PLAUD Developer**, antes incluso que el precio.
 
 ## 3. ¿Entrega audio durante la grabación? No se puede afirmar
 
@@ -192,13 +198,16 @@ real.
 
 ## 8. Bloqueos, por orden de importancia
 
-1. **Credenciales de socio.** Sin aprobación de PLAUD no hay llamada posible.
-   Es el bloqueo que impide todo lo demás.
-2. **Coste.** Se paga por transcripción y por dispositivo conectado, sin precio
+1. **El modelo del dispositivo.** Su número de serie empieza por `880`, y ese
+   prefijo **no aparece en la tabla de modelos soportados**. Va primero porque
+   es el único que puede invalidar el resto: si el `880` no está soportado,
+   resolver los demás bloqueos no habilita *ese* aparato.
+2. **Credenciales de socio.** Sin aprobación de PLAUD no hay ninguna llamada
+   posible, ni para comprobar el punto anterior.
+3. **Coste.** Se paga por transcripción y por dispositivo conectado, sin precio
    público. Requiere decisión suya.
-3. **Aplicación nativa.** No existe y no se puede sustituir desde la web.
-4. **Modelo del dispositivo.** Si su NotePin no es un «NotePin S», hay que
-   confirmarlo con PLAUD.
+4. **Aplicación nativa.** No existe y no se puede sustituir desde la web. Su
+   diseño está en [ACTA_PRO_CONNECT.md](ACTA_PRO_CONNECT.md).
 5. **Forma de la respuesta.** Hasta ver una auténtica, el traductor funciona
    sobre una suposición declarada.
 6. **Transcripción en vivo.** No documentada. Si es un requisito, hoy solo la
@@ -206,11 +215,13 @@ real.
 
 ## 9. Qué le toca a usted, y en qué orden
 
-1. **Comprobar el número de serie** de su NotePin. Si no empieza por `882`, es
-   la primera pregunta.
-2. **Solicitar acceso de socio** en `dev.plaud.ai/contact`, preguntando a la
-   vez por el precio y por si el SDK entrega audio durante la grabación.
-3. Cuando lleguen las credenciales, ponerlas en Netlify y en `.env.local`
+1. **Solicitar acceso de socio** en `dev.plaud.ai/contact` y preguntar, en el
+   mismo mensaje, estas tres cosas:
+   - **¿Está soportado un dispositivo cuyo número de serie empieza por `880`?**
+     Esta es la pregunta decisiva.
+   - El precio: por transcripción y por dispositivo conectado.
+   - Si el SDK entrega audio **durante** la grabación, o solo al terminarla.
+2. Cuando lleguen las credenciales, ponerlas en Netlify y en `.env.local`
    —nunca en el chat ni en el repositorio—.
 
 Con eso puedo ejecutar una llamada autenticada real y, con una respuesta
