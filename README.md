@@ -72,7 +72,7 @@ flowchart TD
 
 ### Declaración de trabajo previo
 
-Al corte de las 17:00 del 27 de noviembre de 2026, el historial registraba 32 commits. El último de ese período fue [e062743](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/e062743), a las 14:06. La declaración original identifica también los tres primeros commits documentales posteriores al corte. [Consultar la declaración](PRIOR_WORK.md) · [Ver el historial actualizado](https://github.com/Pablinvb/edutech26-t3-acta-pro/commits/main/)
+Al corte de las 17:00 del 27 de noviembre de 2026, el historial registraba 32 commits. El último de ese período fue [e062743](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/e062743), a las 14:06. La declaración recoge también, por temas, los 84 commits posteriores al corte: la integración con PLAUD, los niveles de prueba y las correcciones. [Consultar la declaración](PRIOR_WORK.md) · [Ver el historial actualizado](https://github.com/Pablinvb/edutech26-t3-acta-pro/commits/main/)
 
 | Fase | Fechas | Commits | Qué se construyó |
 | --- | --- | --- | --- |
@@ -475,6 +475,8 @@ demostración y su respuesta viene marcada como simulada.
 | [`CONTRATO_CAPTURA.md`](docs/CONTRATO_CAPTURA.md) | Las doce operaciones de captura y sus porqués |
 | [`ACTA_PRO_CONNECT.md`](docs/ACTA_PRO_CONNECT.md) | La aplicación intermediaria: diseño y qué falta |
 | [`CONNECT_COMPILACION.md`](docs/CONNECT_COMPILACION.md) | Compilar Swift sin Mac, y el SDK de PLAUD |
+| [`PRIOR_WORK.md`](PRIOR_WORK.md) | Qué existía antes del corte de las 17:00, y qué vino después |
+| [`AI_USAGE.md`](AI_USAGE.md) | Cómo se usó asistencia de IA, con qué reglas y qué salió mal |
 
 ---
 
