@@ -386,13 +386,13 @@ describe("recorrido integral de captura hasta el acta y el PDF", () => {
   });
 
   it("paso 9: el acta se genera por la cola y el manejador en segundo plano", async () => {
-    // La reunión tiene que estar en `processing` para generar, que es donde la
-    // deja detener la grabación. Se recorre el camino legítimo.
-    await admin.from("meetings").update({ status: "recording" }).eq("id", ids.meeting);
-    await admin.from("meetings").update({ status: "processing" }).eq("id", ids.meeting);
+    // Reproduce una captura histórica completada con la reunión todavía en ready.
+    const legacy = await admin.from("meetings").update({ status: "ready" }).eq("id", ids.meeting);
+    expect(legacy.error).toBeNull();
 
     const encolada = await generarActa(peticion({ meetingId: ids.meeting }));
     expect(encolada.status).toBe(202);
+    expect((await repo.getMeeting(ids.meeting))?.status).toBe("processing");
     const trabajo = await encolada.json();
     expect(trabajo.jobId).toBeTruthy();
     // El servidor dice por dónde despachar, en lugar de que el cliente adivine.
