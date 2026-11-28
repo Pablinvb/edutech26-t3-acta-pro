@@ -13,6 +13,8 @@ acta objetivo, editable, firmado y trazable.
 
 Español de Ecuador · zona horaria `America/Guayaquil`.
 
+![El problema y la solución](docs/img/problema-solucion.svg)
+
 ---
 
 ## Declaración de trabajo previo
@@ -66,6 +68,12 @@ git log --pretty=format:'%h | %ad | %s' --date=format:'%Y-%m-%d %H:%M'
    la auditoría.
 10. Los acuerdos y compromisos aprobados pasan al **tablero de seguimiento**.
 
+![Flujograma: de la reunión al acuerdo con seguimiento](docs/img/flujo-acta.svg)
+
+Las dos puertas en ámbar del flujograma —el consentimiento y la aprobación
+humana— **las impone la base de datos**. No son avisos de la interfaz: no se
+saltan llamando a la API directamente.
+
 ## Lo que **no** hace
 
 - **No decide nada sobre el estudiante.** Propone un borrador; la redacción
@@ -84,6 +92,8 @@ conseguir que **la autoridad esté en la base de datos y no en la interfaz**:
 cada regla que importa se cumple aunque alguien llame a la API directamente con
 la clave publicable, sin pasar por la aplicación.
 
+![Dónde está la autoridad: las reglas viven en Postgres](docs/img/arquitectura-seguridad.svg)
+
 | Problema encontrado | Cómo quedó resuelto |
 | --- | --- |
 | La firma no era atómica | `sign_minutes()`, una transacción con bloqueo e idempotencia honesta: repetir con contenido distinto **se rechaza** |
@@ -94,6 +104,21 @@ la clave publicable, sin pasar por la aplicación.
 | Una firma podía acabar respaldando otro texto | Al reabrir se revoca la aprobación y **se descartan las firmas** |
 | No constaba quién capturó cada firma | `signed_by` desde `auth.uid()` y `verification_method` por firma |
 | Las reuniones largas no daban tiempo a generar el acta | Generación en segundo plano con cola persistente, reintentos y recuperación |
+
+### Y en la operación diaria
+
+- **Ninguna clave de proveedor llega al navegador.** Deepgram se usa desde el
+  cliente con **tokens temporales** emitidos por el servidor.
+- **El bucket de documentos es privado**; la descarga pasa por una ruta
+  autenticada que comprueba la institución y vuelve a cotejar el `SHA-256`.
+- **Row Level Security en todas las tablas** con datos institucionales.
+- **Los tokens de Google se guardan cifrados** con AES-256-GCM.
+- **Los registros no contienen transcripciones, firmas, correos ni secretos**:
+  solo recuentos e identificadores.
+- **La transcripción original es inmutable**: las correcciones viven como
+  versiones del acta, no reescriben lo que se dijo.
+- **Content Security Policy con nonce por respuesta**, verificada en el
+  navegador sobre el despliegue.
 
 ### Dos errores propios, documentados en vez de disimulados
 
@@ -172,6 +197,88 @@ npx supabase migration up
 
 ---
 
+## Configuración con APIs reales
+
+1. Copie el archivo de ejemplo:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+2. Complete las variables y compruebe el formato **sin exponer valores**:
+
+```powershell
+npm run check:env
+```
+
+### Integraciones indispensables
+
+| Servicio | Para qué | Variables |
+| --- | --- | --- |
+| Supabase | Autenticación, Postgres y almacenamiento privado de PDF | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| Deepgram | Transcripción en vivo y diarización | `DEEPGRAM_API_KEY` |
+| Anthropic | Borrador estructurado del acta | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` |
+
+### Integraciones opcionales
+
+| Servicio | Para qué | Variables |
+| --- | --- | --- |
+| Resend | Envío del acta y **código de verificación al representante** | `RESEND_API_KEY`, `EMAIL_FROM` |
+| Google Calendar | Importar reuniones programadas | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `TOKEN_ENCRYPTION_KEY` |
+
+> Resend dejó de ser del todo opcional: con la firma verificada activada, el
+> código que recibe el representante viaja por correo. **Sin correo no se
+> firma.** Mientras la verificación no esté activada, sigue siendo opcional.
+
+Genere la clave de cifrado de tokens (32 bytes en Base64):
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Registre en Google Cloud exactamente estos URI de redirección:
+
+- Desarrollo: `http://localhost:3000/api/integrations/google/callback`
+- Producción: `https://SU-DOMINIO/api/integrations/google/callback`
+
+Ponga `DEMO_MODE=false` **solo** cuando las tres integraciones indispensables
+estén configuradas. Si falta alguna, la aplicación dirige a
+`/settings/integrations` en lugar de continuar con simulaciones silenciosas.
+
+---
+
+## Base de datos
+
+El esquema son **12 migraciones con marca de tiempo**, no tres archivos sueltos:
+el historial se reordenó durante el endurecimiento para que `supabase migration
+up` pueda aplicarlo en orden y de forma reproducible.
+
+```powershell
+npx supabase migration up
+```
+
+Con `--remote` apunta al proyecto alojado en lugar de a la pila local. **No use
+`db push`**: compara esquemas y puede generar sentencias no previstas;
+`migration up` aplica los archivos que ya se probaron.
+
+Los datos ficticios de demostración:
+
+```powershell
+npx supabase db execute --file supabase/seed.sql
+```
+
+> `seed.sql` **no es autosuficiente**: necesita que exista antes la cuenta de
+> autenticación de la docente. Su propio encabezado da la sentencia exacta. Es
+> un tropiezo que costó una tarde y por eso está escrito ahí.
+
+| Carpeta | Qué contiene |
+| --- | --- |
+| `supabase/migrations/` | Las 12 migraciones, incluidas RLS, disparadores y funciones |
+| `supabase/tests/security/` | 9 archivos, 186 comprobaciones SQL que corren contra la base real |
+| `supabase/fixes/` | Correcciones aisladas del historial, cada una con su reversión |
+
+---
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -216,6 +323,65 @@ scripts/              auditoría remota, respaldo, restauración, verificación
 tests/                unitarias, integración, E2E y recorrido contra Supabase real
 docs/                 arquitectura, seguridad, privacidad y despliegue
 ```
+
+---
+
+## Identidad visual
+
+Tema oscuro institucional: azul marino profundo como fondo, azul eléctrico
+`#1F6FEB` como único acento de marca, **verde reservado a lo verificado**,
+ámbar a lo que exige revisión humana y rojo a la grabación en curso. Tipografía
+Inter. Los tokens viven en `src/app/globals.css` bajo `@theme`; los componentes
+no llevan colores literales.
+
+Que el color signifique algo no es decoración: en una pantalla de firmas, saber
+de un vistazo qué está verificado y qué espera a una persona es parte de la
+información.
+
+Elementos propios de la identidad, implementados como componentes:
+
+- **`LiveWaveform`** — nivel de audio en tiempo real durante la grabación. Solo
+  visualiza: lee un `AnalyserNode` y no graba ni envía nada.
+- **`StaticWaveform`** — huella visual determinística de cada voz en la pantalla
+  de hablantes. No reproduce audio, porque el audio no se conserva.
+- **`ProgressRing`** — anillo de cumplimiento de acuerdos. Muestra `—` en lugar
+  de `0 %` cuando todavía no hay compromisos: cero y «nada que medir» no son lo
+  mismo.
+- **`FollowUpBoard`** — tablero de responsables por semana, con avance en un clic.
+- **`LiveBadge`** — indicador rojo pulsante de grabación en curso.
+
+Todas las animaciones se desactivan con `prefers-reduced-motion`.
+
+---
+
+## Diagnóstico cuando algo no funciona
+
+```powershell
+npm run check:env
+```
+
+Comprueba presencia y formato **sin imprimir ningún valor**.
+
+```powershell
+npm run test:smoke
+```
+
+Golpea las APIs reales y omite lo que no tenga clave. Con la aplicación
+levantada, `GET /api/health/integrations` devuelve solo etiquetas de estado,
+nunca claves.
+
+Cuatro fallos habituales y cómo se comporta la aplicación ante cada uno:
+
+| Síntoma | Causa | Comportamiento |
+| --- | --- | --- |
+| «Supabase no responde» | El proyecto está pausado o borrado, o `NEXT_PUBLIC_SUPABASE_URL` tiene una errata. Compruébelo con `nslookup <ref>.supabase.co`: si el dominio no existe, el proyecto tampoco. | Con `DEMO_MODE=true` continúa en memoria y lo advierte en rojo. Con `DEMO_MODE=false` **falla a la vista**: no sustituye datos reales por ficticios. |
+| «La clave de Deepgram no tiene permiso para emitir tokens temporales» | La clave autentica pero le falta alcance sobre `/v1/auth/grant`. Cree una con rol de propietario o administrador. | La transcripción en vivo se deshabilita; al finalizar transcribe el audio completo por la ruta pregrabada. |
+| El acta sale rotulada «Borrador de demostración» | Falta `ANTHROPIC_API_KEY`. | Usa el generador determinístico **y lo declara en la propia acta**. Nunca presenta como análisis algo que no lo fue. |
+| «La generación del borrador superó el tiempo de espera» | La reunión es larga y el modelo no cabe en la ventana de la función. | Devuelve un 504 legible y la reunión **no queda bloqueada**: se puede reintentar. Detalle en [`docs/DEPLOY.md`](docs/DEPLOY.md) §5 ter. |
+
+El botón **Cargar transcripción de demostración** funciona siempre que
+`DEMO_MODE=true`, incluso con Deepgram configurado: es el plan B de la
+demostración y su respuesta viene marcada como simulada.
 
 ---
 
