@@ -79,7 +79,8 @@ export function ParticipantsForm({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-ink">Otras personas presentes</legend>
+        <legend className="text-sm font-medium text-ink">Otras personas presentes (no representantes legales)</legend>
+        <p className="text-sm text-ink-muted">Para que un familiar pueda firmar como representante, primero debe estar registrado y asociado al estudiante con un correo de verificación. Escribir «madre» o «representante» en este campo no asigna ese rol.</p>
         {extras.map((value, index) => (
           <div key={index} className="flex items-end gap-2">
             <Field label={`Persona adicional ${index + 1}`} htmlFor={`extra-${index}`} className="flex-1">
@@ -89,7 +90,7 @@ export function ParticipantsForm({
                 onChange={(event) =>
                   setExtras((current) => current.map((item, i) => (i === index ? event.target.value : item)))
                 }
-                placeholder="Nombre y rol, por ejemplo: Luis Salas — DECE"
+                placeholder="Ejemplo: Luis Salas — DECE (no representante)"
                 maxLength={160}
               />
             </Field>
