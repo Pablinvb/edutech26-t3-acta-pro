@@ -22,6 +22,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async rewrites() {
+    const chatBackendUrl = process.env.CHAT_BACKEND_URL || "http://127.0.0.1:8081";
+    return [
+      {
+        source: "/ws/:path*",
+        destination: `${chatBackendUrl}/ws/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
