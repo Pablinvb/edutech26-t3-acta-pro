@@ -1,83 +1,96 @@
 # ACTA PRO
 
-Plataforma con inteligencia artificial que convierte notas y grabaciones de
-reuniones en actas digitales, organizando acuerdos, responsables y compromisos.
+**Menos trámites. Más educación.**
 
-Convierte una reunión escolar grabada **con consentimiento** en un borrador de
-acta objetivo, editable, firmado y trazable.
+Acta Pro ayuda al docente a transformar una reunión escolar en un acta revisada y en compromisos con seguimiento. La inteligencia artificial prepara el borrador. El docente contrasta cada acuerdo con la transcripción, corrige lo necesario y aprueba el documento antes de la firma.
 
-> ACTA PRO produce **evidencia institucional trazable**. No otorga validez legal
-> automática ni sustituye una firma electrónica certificada. La validez del
-> documento depende de las políticas de la institución y de la normativa
-> aplicable.
+[Cómo funciona](#cómo-funciona) · [Bitácora](#bitácora-del-proyecto) · [Arquitectura](#arquitectura-del-mvp) · [Ejecutar en local](#ejecutar-el-mvp-en-local) · [Pruebas](#pruebas)
 
-Español de Ecuador · zona horaria `America/Guayaquil`.
+## Problema y solución
 
-![El problema y la solución](docs/img/problema-solucion.svg)
+**Problema.** Cuando los acuerdos quedan repartidos entre notas personales, al retomar el caso cuesta saber qué se acordó, quién quedó a cargo y en qué fecha se revisaría el avance.
 
----
+**Solución.** Acta Pro reúne la evidencia de la conversación, el acta aprobada y el seguimiento por estudiante. El docente puede volver al fragmento que respalda un acuerdo y consultar su avance en el tablero.
 
-## Declaración de trabajo previo
+![Las dificultades para documentar una reunión escolar y la respuesta de Acta Pro](docs/img/problema-solucion.svg)
 
-Este repositorio **no se construyó desde cero para esta presentación**. Conviene
-decirlo con precisión y con fechas verificables, porque el historial de Git las
-conserva y cualquiera puede comprobarlas con `git log`.
+*La verificación por correo que aparece en la imagen corresponde al flujo de firma verificada cuando está habilitado.*
 
-**Los 32 commits del proyecto son anteriores a las 17:00 del 27 de noviembre de
-2026.** El más reciente, `e062743`, es de ese mismo día a las **14:06**. Después
-de las 17:00 no se ha añadido ni una línea de código, de configuración, de
-migración ni de pruebas.
+## Cómo funciona
+
+```mermaid
+flowchart TD
+    A["Registrar reunión y participantes"] --> B{"¿Todos dieron su consentimiento?"}
+    B -->|Pendiente| C["Micrófono desactivado"]
+    B -->|Sí| D["Transcribir y confirmar quién habló"]
+    D --> E["Generar borrador con referencias a la transcripción"]
+    E --> F{"¿El docente aprueba el acta?"}
+    F -->|Requiere ajustes| G["Consultar el fragmento y corregir"]
+    G --> F
+    F -->|Aprobada| H["Recoger firmas y archivar el PDF"]
+    H --> I["Dar seguimiento a los compromisos"]
+    classDef etapa fill:#102948,color:#FFFFFF,stroke:#579FFF
+    classDef decision fill:#FFE3A5,color:#312305,stroke:#A06300
+    class A,C,D,E,G,H,I etapa
+    class B,F decision
+```
+
+**Resultado del MVP.** El PDF firmado queda archivado con una huella de integridad. El tablero muestra el compromiso, su responsable y la fecha acordada para que el docente registre el avance.
+
+<details>
+<summary>Ver el flujo técnico completo</summary>
+
+![Del consentimiento al seguimiento, con las etapas de revisión, firma y archivo](docs/img/flujo-acta.svg)
+
+</details>
+
+## Bitácora del proyecto
+
+**Responsable de la organización y redacción del README:** Ana Parreño.
+
+### Declaración de trabajo previo
+
+Al corte de las 17:00 del 27 de noviembre de 2026, el historial registraba 32 commits. El último de ese período fue [e062743](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/e062743), a las 14:06. La declaración original identifica también los tres primeros commits documentales posteriores al corte. [Consultar la declaración](PRIOR_WORK.md) · [Ver el historial actualizado](https://github.com/Pablinvb/edutech26-t3-acta-pro/commits/main/)
 
 | Fase | Fechas | Commits | Qué se construyó |
 | --- | --- | --- | --- |
-| MVP inicial | 17 ago 2026 | 2 | `4cd36cb`, `b34d026` — flujo completo de la reunión al acta, identidad visual y seguimiento de acuerdos |
-| Despliegue y resiliencia | 13 nov 2026 | 2 | `7a03aad`, `6f4248f` — la aplicación sigue siendo utilizable cuando una integración falla |
-| Identidad y primera corrección crítica | 24 nov 2026 | 2 | `e28fe30`, `9c8730f` — cierre de una RCE y aislamiento del E2E respecto de las credenciales reales |
-| Endurecimiento de seguridad | 25 nov 2026 | 12 | `5bcd52e` … `7b8035e` — firma atómica, retirada de `TRUNCATE`, auditoría infalsificable, idempotencia documental, pruebas de concurrencia |
-| Sincronización remota y despliegue | 26 nov 2026 | 7 | `5b2e72f` … `0934382` — 9 migraciones aplicadas al proyecto remoto, publicación en Netlify, dos regresiones corregidas |
-| Preparación del piloto institucional | 27 nov 2026, 06:25–14:06 | 7 | `703e1be` … `e062743` — aislamiento entre instituciones, identidad de firmantes, generación en segundo plano, CSP, integración continua |
+| MVP inicial | 17 ago 2026 | 2 | [4cd36cb](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/4cd36cb), [b34d026](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/b34d026) — flujo completo de la reunión al acta, identidad visual y seguimiento de acuerdos |
+| Despliegue y resiliencia | 13 nov 2026 | 2 | [7a03aad](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/7a03aad), [6f4248f](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/6f4248f) — la aplicación sigue siendo utilizable cuando una integración falla |
+| Identidad y primera corrección crítica | 24 nov 2026 | 2 | [e28fe30](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/e28fe30), [9c8730f](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/9c8730f) — cierre de una RCE y aislamiento del E2E respecto de las credenciales reales |
+| Endurecimiento de seguridad | 25 nov 2026 | 12 | [5bcd52e](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/5bcd52e) … [7b8035e](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/7b8035e) — firma atómica, retirada de `TRUNCATE`, auditoría infalsificable, idempotencia documental, pruebas de concurrencia |
+| Sincronización remota y despliegue | 26 nov 2026 | 7 | [5b2e72f](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/5b2e72f) … [0934382](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/0934382) — 9 migraciones aplicadas al proyecto remoto, publicación en Netlify, dos regresiones corregidas |
+| Preparación del piloto institucional | 27 nov 2026, 06:25–14:06 | 7 | [703e1be](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/703e1be) … [e062743](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/e062743) — aislamiento entre instituciones, identidad de firmantes, generación en segundo plano, CSP, integración continua |
 
-**Lo posterior a las 17:00 son tres commits, y los tres son documentación**:
-este README, los tres diagramas de `docs/img/` y una corrección de cifras en
-este mismo archivo. Ninguno toca `src/`, `supabase/`, `tests/`, `scripts/` ni la
-configuración de despliegue, y ninguno describe nada que no estuviera ya
-construido y probado antes de esa hora.
+## Arquitectura del MVP
 
-El detalle completo —cada commit posterior con su hora y sus archivos— está en
-[`PRIOR_WORK.md`](PRIOR_WORK.md).
-
-Para verificarlo:
-
-```powershell
-git log --pretty=format:'%h | %ad | %s' --date=format:'%Y-%m-%d %H:%M'
+```mermaid
+flowchart TD
+    N["Navegador del docente"] --> A["Acta Pro · Next.js en Netlify"]
+    N <-->|"Audio y transcripción"| D["Deepgram"]
+    A -->|"Token temporal"| N
+    A -->|"Generación del borrador"| I["Claude · API de Anthropic"]
+    A -->|"Sesiones, compromisos y PDF"| S["Supabase"]
+    A -->|"Correo y código de verificación"| R["Resend"]
+    G["Google Calendar"] -->|"Reuniones seleccionadas"| A
+    classDef app fill:#164889,color:#FFFFFF,stroke:#71B1FF
+    classDef servicio fill:#102948,color:#FFFFFF,stroke:#579FFF
+    class A app
+    class N,D,I,S,R,G servicio
 ```
 
----
+| Tecnología | Función en el proyecto |
+| --- | --- |
+| TypeScript, React y Next.js | Interfaz del docente y rutas de servidor. |
+| CSS y Tailwind CSS | Estilos de los componentes y estados visuales de grabación, revisión y verificación. |
+| SQL y PostgreSQL en Supabase | Datos institucionales, permisos y reglas de aprobación y firma. |
+| JavaScript y Node.js | Scripts de verificación y mantenimiento. |
+| GitHub Actions y Netlify | Comprobaciones de integración continua y despliegue de la aplicación. |
 
-## Qué hace
+Deepgram transcribe el audio capturado en el navegador. El diseño del proyecto contempla PLAUD como grabadora opcional, con la conexión directa al MVP pendiente de confirmación. Resend permite enviar el acta y, cuando se habilita la firma verificada, entrega al representante el código necesario para firmar.
 
-1. La docente abre una reunión con la ficha del estudiante y su representante.
-2. Confirma quiénes están presentes.
-3. Lee el aviso de tratamiento de datos y **registra el consentimiento de todas
-   las personas**. Sin consentimiento, el micrófono no se habilita.
-4. Graba desde el navegador con cronómetro, pausa y finalización. La
-   transcripción llega en vivo, separada por hablante.
-5. Asigna cada hablante detectado a una persona real.
-6. La IA propone un borrador con temas, hechos, acuerdos, compromisos y
-   seguimiento, **cada uno enlazado a los segmentos de la transcripción que lo
-   respaldan**.
-7. La docente revisa, corrige, acepta o rechaza sugerencias de lenguaje objetivo
-   y **aprueba**. Hasta ese momento el acta es un `BORRADOR`.
-8. Docente y representante firman.
-9. El sistema genera el PDF, calcula su huella `SHA-256`, lo archiva y registra
-   la auditoría.
-10. Los acuerdos y compromisos aprobados pasan al **tablero de seguimiento**.
+## Impacto previsto
 
-![Flujograma: de la reunión al acuerdo con seguimiento](docs/img/flujo-acta.svg)
-
-Las dos puertas en ámbar del flujograma —el consentimiento y la aprobación
-humana— **las impone la base de datos**. No son avisos de la interfaz: no se
-saltan llamando a la API directamente.
+El modelo propone una suscripción institucional según el número de docentes y el volumen de actas. El piloto deberá comprobar si el tiempo de documentación se reduce de 30 a 5 minutos por reunión. Con 50 docentes y cuatro reuniones mensuales por docente, esa hipótesis equivale a unas **83,3 horas recuperadas al mes**.
 
 ## Lo que **no** hace
 
@@ -177,7 +190,14 @@ firma**.
 
 ---
 
-## Arranque rápido, sin ninguna clave
+## Ejecutar el MVP en local
+
+Desde una terminal, descargue el repositorio y entre en la carpeta del proyecto.
+
+```powershell
+git clone https://github.com/Pablinvb/edutech26-t3-acta-pro.git
+cd edutech26-t3-acta-pro
+```
 
 ```powershell
 npm install
@@ -187,7 +207,7 @@ npm install
 npm run dev
 ```
 
-Arranca en modo demostración con datos ficticios y un generador determinístico
+Abra <http://localhost:3000>. La aplicación arranca en modo demostración con datos ficticios y un generador determinístico
 rotulado como simulación. No hace falta Supabase, Deepgram ni Anthropic.
 
 Para el entorno completo con Supabase local:
@@ -202,7 +222,8 @@ npx supabase migration up
 
 ---
 
-## Configuración con APIs reales
+<details>
+<summary>Configuración con APIs reales</summary>
 
 1. Copie el archivo de ejemplo:
 
@@ -250,9 +271,12 @@ Ponga `DEMO_MODE=false` **solo** cuando las tres integraciones indispensables
 estén configuradas. Si falta alguna, la aplicación dirige a
 `/settings/integrations` en lugar de continuar con simulaciones silenciosas.
 
+</details>
+
 ---
 
-## Base de datos
+<details>
+<summary>Base de datos</summary>
 
 El esquema son **12 migraciones con marca de tiempo**, no tres archivos sueltos:
 el historial se reordenó durante el endurecimiento para que `supabase migration
@@ -273,7 +297,7 @@ npx supabase db execute --file supabase/seed.sql
 ```
 
 > `seed.sql` **no es autosuficiente**: necesita que exista antes la cuenta de
-> autenticación de la docente. Su propio encabezado da la sentencia exacta. Es
+> autenticación del docente. Su propio encabezado da la sentencia exacta. Es
 > un tropiezo que costó una tarde y por eso está escrito ahí.
 
 | Carpeta | Qué contiene |
@@ -281,6 +305,8 @@ npx supabase db execute --file supabase/seed.sql
 | `supabase/migrations/` | Las 12 migraciones, incluidas RLS, disparadores y funciones |
 | `supabase/tests/security/` | 9 archivos, 186 comprobaciones SQL que corren contra la base real |
 | `supabase/fixes/` | Correcciones aisladas del historial, cada una con su reversión |
+
+</details>
 
 ---
 
@@ -331,7 +357,8 @@ docs/                 arquitectura, seguridad, privacidad y despliegue
 
 ---
 
-## Identidad visual
+<details>
+<summary>Identidad visual</summary>
 
 Tema oscuro institucional: azul marino profundo como fondo, azul eléctrico
 `#1F6FEB` como único acento de marca, **verde reservado a lo verificado**,
@@ -357,9 +384,12 @@ Elementos propios de la identidad, implementados como componentes:
 
 Todas las animaciones se desactivan con `prefers-reduced-motion`.
 
+</details>
+
 ---
 
-## Diagnóstico cuando algo no funciona
+<details>
+<summary>Diagnóstico cuando algo no funciona</summary>
 
 ```powershell
 npm run check:env
@@ -387,6 +417,8 @@ Cuatro fallos habituales y cómo se comporta la aplicación ante cada uno:
 El botón **Cargar transcripción de demostración** funciona siempre que
 `DEMO_MODE=true`, incluso con Deepgram configurado: es el plan B de la
 demostración y su respuesta viene marcada como simulada.
+
+</details>
 
 ---
 
