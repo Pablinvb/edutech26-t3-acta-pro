@@ -31,6 +31,11 @@ describe("servicios de procesamiento contra Supabase local", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", stack.apiUrl);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", stack.serviceKey);
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", stack.anonKey);
+    // El manejador en segundo plano pasa por el selector de proveedor, que
+    // comprueba que Anthropic este configurado antes de llamarlo. La llamada
+    // en si esta doblada mas abajo, de modo que esta clave no se usa contra
+    // ningun servicio: solo hace que el selector elija el proveedor real.
+    vi.stubEnv("ANTHROPIC_API_KEY", "clave-de-prueba-sin-uso");
     const auth = await signedInClient(ids.email);
     actor = auth.userId;
     const admin = adminClient();

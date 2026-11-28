@@ -157,8 +157,12 @@ export async function generateMinutesSimulated(
   detail: MeetingDetail,
   segments: TranscriptSegment[],
   hablantes: Record<string, string> = {},
-  _timeoutMs?: number,
+  timeoutMs?: number,
 ): Promise<GeneratedMinutes> {
+  // El plazo se recibe para que la firma coincida con la del proveedor real y
+  // se ignora porque aqui no hay nada que esperar. Se consume de forma explicita
+  // en lugar de dejarlo sin usar: asi queda claro que la omision es deliberada.
+  void timeoutMs;
   if (segments.length === 0) {
     throw new ApiError(409, "No hay transcripción para generar el acta.");
   }

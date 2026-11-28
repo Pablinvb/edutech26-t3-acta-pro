@@ -109,7 +109,12 @@ const envSchema = z.object({
    * guardas de `src/lib/testing/guards.ts`. Si el defecto fuera el simulado, un
    * despliegue mal configurado produciría actas inventadas sin avisar.
    */
-  ACTA_MINUTES_PROVIDER: z.enum(["anthropic", "simulado"]).optional().default("anthropic"),
+  // Se acepta cualquier texto y lo interpreta `proveedorConfigurado()`. Con
+  // `z.enum` aqui, un valor mal escrito hacia **fallar todo `getEnv()`**, es
+  // decir, tumbaba la aplicacion entera por una errata en una variable que
+  // solo sirve para pruebas. Tolerarlo y caer en `anthropic` es mas seguro
+  // que ser estricto aqui.
+  ACTA_MINUTES_PROVIDER: z.string().optional().default("anthropic"),
 
   /**
    * Activa el ejecutor local de trabajos en segundo plano.
