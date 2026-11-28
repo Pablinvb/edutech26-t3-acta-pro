@@ -13,7 +13,7 @@ acta objetivo, editable, firmado y trazable.
 > documento depende de las políticas de la institución y de la normativa
 > aplicable.
 
-[Problema](#problema) · [Solución](#solución) · [Cómo funciona](#cómo-funciona) · [Evidencias](#evidencias-de-validación-funcional) · [Arquitectura](#arquitectura-del-mvp)
+[Problema](#problema) · [Solución](#solución) · [Investigación y flujos](#investigación-y-flujos-de-proceso) · [Cómo funciona](#cómo-funciona) · [Evidencias](#evidencias-de-validación-funcional) · [Arquitectura](#arquitectura-del-mvp)
 
 ## Problema
 
@@ -39,6 +39,21 @@ Antes de la reunión, el docente intercambia mensajes con la familia y contrasta
 *La verificación por correo que aparece en la imagen corresponde al flujo de firma verificada cuando está habilitado.*
 
 </details>
+
+## Investigación y flujos de proceso
+
+**¿Qué investigamos?** Analizamos cómo se coordinan, documentan y supervisan las reuniones entre docentes y familias. La revisión documental se apoya en el estudio [TALIS 2024 de la OCDE](https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/thriving-in-teaching_340c1305.html) sobre trabajo y bienestar docente, las orientaciones de [UNESCO](https://www.unesco.org/en/articles/guidance-generative-ai-education-and-research) y [NIST](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) para un uso responsable de la IA y la [SPDP de Ecuador](https://www.spdp.gob.ec/docs/proteccion-de-datos-personales/general/consentimiento/) en materia de consentimiento y protección de datos.
+
+**Flujo AS-IS (proceso tradicional):** solicitud de cita por mensajes → revisión manual del horario → reunión con toma simultánea de notas → redacción y firma del acta → archivo y seguimiento manual. **Problema identificado:** múltiples tareas administrativas y dificultad para concentrar los acuerdos y sus responsables en un solo recorrido.
+
+**Flujo TO-BE (proceso propuesto):** solicitud por chatbot → consulta de disponibilidad y cita en Google Calendar → importación de la reunión a Acta Pro → consentimiento previo a cualquier grabación → transcripción → borrador con IA → revisión y aprobación docente → firma, PDF y seguimiento de compromisos. **Precisión:** el agendamiento automático por WhatsApp, Telegram y chat web **está previsto y aún necesita validación extremo a extremo**; la importación desde Calendar y el circuito documental están descritos en el MVP.
+
+**Acceso a la investigación y los diagramas:**
+
+- **[Abrir investigación completa y flujogramas AS-IS / TO-BE (GitHub)](docs/INVESTIGACION.md)** — acceso público inmediato, metodología, fuentes, diagramas y comparación de ambos procesos.
+- **[Abrir la web visual de investigación de Acta Pro](https://acta-pro.netlify.app/investigacion)** — ruta desarrollada en el proyecto; estará disponible tras su despliegue en Netlify y puede requerir acceso al sitio privado.
+
+**Validación:** la simulación SIM-001 del 28 de noviembre de 2026 cuenta con un acta manual de dos páginas y tres compromisos. La comparación digital, los tiempos y el ahorro real están **pendientes de medir**. La meta de reducir el tiempo de documentación de 30 a 5 minutos no se presenta como resultado confirmado.
 
 ## Cómo funciona
 
@@ -526,6 +541,7 @@ demostración y su respuesta viene marcada como simulada.
 
 | Documento | De qué trata |
 | --- | --- |
+| [Investigación y flujos AS-IS / TO-BE](docs/INVESTIGACION.md) | Fuentes, metodología, diagnóstico, proceso propuesto y estado de validación |
 | [Modelo de negocio](Acta_Pro_Modelo_de_Negocio.pdf) | Propuesta de valor y modelo institucional |
 | [`SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md) | Arquitectura de seguridad y límites honestos |
 | [`SECURITY_TEST_REPORT.md`](docs/SECURITY_TEST_REPORT.md) | Qué se probó, y qué **no** |
