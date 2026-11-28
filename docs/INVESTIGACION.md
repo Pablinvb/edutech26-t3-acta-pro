@@ -12,6 +12,22 @@
 
 **Metodología:** investigación documental (OCDE, UNESCO, NIST y autoridad de protección de datos de Ecuador), análisis de procesos (AS-IS/TO-BE) y primera simulación de uso. No se trata todavía de un estudio representativo con instituciones educativas ni de una evaluación estadística.
 
+## 1.1. Público objetivo y perfiles de usuario
+
+Acta Pro está dirigido principalmente a **docentes y tutores de instituciones educativas de educación escolar**, inicialmente con enfoque en Ecuador, que realizan reuniones de seguimiento académico, convivencial o de acompañamiento con representantes legales.
+
+| Perfil | Rol | Necesidad principal |
+| --- | --- | --- |
+| Docentes y tutores | Usuario principal de la aplicación | Agendar, escuchar sin dividir su atención, elaborar actas y dar seguimiento a compromisos. |
+| Padres, madres y representantes legales | Usuarios del canal de citas previsto y participantes de la reunión | Acceder a horarios disponibles, conocer los acuerdos y participar en la firma cuando corresponda. |
+| Directivos y coordinadores académicos | Interesados institucionales; potenciales decisores de compra | Organizar la gestión documental y contar con evidencia trazable bajo permisos institucionales. |
+| Instituciones educativas | Cliente objetivo del modelo de suscripción | Reducir carga administrativa y estandarizar procesos de reuniones. |
+| Estudiantes | Beneficiarios indirectos, no usuarios del MVP | Recibir acompañamiento y seguimiento oportuno de los acuerdos educativos. |
+
+**Segmento inicial propuesto:** instituciones escolares con reuniones periódicas entre docentes y familias y procesos de documentación manual o dispersa. El perfil es una hipótesis de segmentación que se deberá contrastar con entrevistas y pilotos; no supone que todos los centros tengan las mismas necesidades. El MVP está orientado al docente; no se afirma que existan paneles específicos para familias o directivos.
+
+**Validación del público objetivo:** entrevistar a docentes y tutores sobre frecuencia de reuniones, tiempo de documentación, herramientas actuales y dificultades; a representantes sobre coordinación y claridad de acuerdos; y a directivos sobre requisitos de adopción, privacidad y gestión institucional. Registrar resultados anonimizados y diferenciar hallazgos observados de hipótesis. La simulación SIM-001 representa un caso docente–representante, no una muestra representativa.
+
 ## 2. ¿Qué se encontró?
 
 | Dimensión | Hallazgo respaldado | Implicación para Acta Pro |
