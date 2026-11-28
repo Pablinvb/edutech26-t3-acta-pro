@@ -23,6 +23,7 @@ import {
   cancelarSesion,
   listarEventos,
   obtenerSesion,
+  MINUTOS_GRABANDO,
   recuperarInterrumpidas,
   sesionActiva,
   type CaptureSession,
@@ -428,5 +429,37 @@ describe("captura con dispositivo externo contra la pila local", () => {
 
     // Y cancelarla a mano tampoco se permite, por lo mismo.
     await expect(cancelarSesion(pedida)).rejects.toThrow(/no se puede cancelar/);
+  });
+
+  it("el barrido no cierra una grabación larga que sigue en curso", async () => {
+    const { sesion } = await abrirSesion({
+      meetingId: ids.meeting,
+      institutionId: ids.institution,
+      actorId: actor,
+      source: "plaud",
+      idempotencyKey: `larga-${randomUUID()}`,
+    });
+    const conectando = await cambiarSinEvento(sesion, "connecting");
+    const conectada = await cambiarSinEvento(conectando, "connected");
+    const grabando = await avanzar(conectada, "recording.started");
+    expect(grabando.state).toBe("recording");
+
+    // Esta es la prueba del fallo que tenía el barrido. Durante una grabación
+    // **no hay ningun UPDATE**, de modo que `updated_at` se queda clavado en el
+    // instante en que empezó. Con un umbral único de noventa minutos, una
+    // grabación de tres horas -que PLAUD admite, su máximo documentado son
+    // cinco- se habría cerrado como abandonada con la reunión en marcha.
+    envejecer(grabando.id, 3);
+
+    const barrido = await recuperarInterrumpidas(ids.institution, 15);
+    expect(barrido.cerradas).not.toContain(grabando.id);
+    expect((await obtenerSesion(grabando.id))?.state).toBe("recording");
+
+    // Y pasado el umbral largo sí se cierra: lo anterior no pasa por no barrer
+    // nunca lo que está grabando.
+    envejecer(grabando.id, MINUTOS_GRABANDO / 60 + 1);
+    const segundo = await recuperarInterrumpidas(ids.institution, 15);
+    expect(segundo.cerradas).toContain(grabando.id);
+    expect((await obtenerSesion(grabando.id))?.state).toBe("failed");
   });
 });

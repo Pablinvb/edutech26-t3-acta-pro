@@ -310,6 +310,36 @@ export async function listarEventos(sessionId: string): Promise<CaptureEvent[]> 
 }
 
 /**
+ * Minutos de inactividad tras los cuales una captura **que está grabando** se
+ * considera abandonada.
+ *
+ * ## El fallo que esto arregla
+ *
+ * `updated_at` lo reescribe el disparador en **todo** UPDATE, y durante una
+ * grabación no hay ningún UPDATE: la sesión entra en `recording` y no vuelve a
+ * tocarse hasta que alguien la detiene. Así que su `updated_at` se queda clavado
+ * en el instante en que empezó a grabar.
+ *
+ * Con un umbral único de noventa minutos, el barrido habría cerrado como
+ * «abandonada» **una grabación de dos horas que seguía en curso**, y habría
+ * tirado la reunión entera. No es hipotético: la documentación de PLAUD declara
+ * cinco horas de grabación máxima por archivo, de modo que el caso cabe dentro
+ * de lo que el aparato admite.
+ *
+ * Ocho horas deja margen sobre esas cinco. Pasado eso, lo más probable es que la
+ * aplicación móvil se cerró y nadie va a detener nada.
+ *
+ * La alternativa habría sido un latido que fuera tocando la fila cada pocos
+ * minutos. Se descartó: añade escrituras constantes y una vía nueva por la que
+ * un cliente podría mantener viva una sesión indefinidamente, y lo que resuelve
+ * lo resuelve igual un umbral honesto.
+ */
+export const MINUTOS_GRABANDO = 8 * 60;
+
+/** Para el resto de estados. Una reunión escolar con su transferencia cabe. */
+export const MINUTOS_POR_DEFECTO = 90;
+
+/**
  * Sesiones que se quedaron a medias.
  *
  * Una captura abandonada bloquea su reunión, porque el índice único no deja
@@ -317,15 +347,14 @@ export async function listarEventos(sessionId: string): Promise<CaptureEvent[]> 
  * pagar dos transcripciones del mismo audio— pero necesita quien la resuelva,
  * y esto es ese quien.
  *
- * El umbral es generoso a propósito: una reunión escolar larga con la
- * transferencia incluida cabe de sobra en noventa minutos, y cortar antes
- * mataría capturas vivas.
+ * El umbral depende del estado, por lo explicado en `MINUTOS_GRABANDO`.
  */
 export async function sesionesInterrumpidas(
   institutionId: string,
-  minutos = 90,
+  minutos = MINUTOS_POR_DEFECTO,
+  minutosGrabando = MINUTOS_GRABANDO,
 ): Promise<CaptureSession[]> {
-  const limite = new Date(Date.now() - minutos * 60_000).toISOString();
+  const limite = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
   const { data, error } = await db()
     .from("capture_sessions")
     .select(CAMPOS)
@@ -335,7 +364,11 @@ export async function sesionesInterrumpidas(
     // capturas de todos los demás.
     .eq("institution_id", institutionId)
     .not("state", "in", "(completed,failed)")
-    .lt("updated_at", limite)
+    // Dos umbrales en una sola consulta: el largo solo para `recording`.
+    .or(
+      `and(state.eq.recording,updated_at.lt.${limite(Math.max(minutos, minutosGrabando))}),` +
+        `and(state.neq.recording,updated_at.lt.${limite(minutos)})`,
+    )
     .order("updated_at", { ascending: true })
     .limit(50);
   if (error) throw new ApiError(503, "No se pudieron consultar las capturas interrumpidas.");
@@ -350,13 +383,14 @@ export async function sesionesInterrumpidas(
  */
 export async function recuperarInterrumpidas(
   institutionId: string,
-  minutos = 90,
+  minutos = MINUTOS_POR_DEFECTO,
+  minutosGrabando = MINUTOS_GRABANDO,
 ): Promise<{
   revisadas: number;
   cerradas: string[];
   conCoste: string[];
 }> {
-  const sesiones = await sesionesInterrumpidas(institutionId, minutos);
+  const sesiones = await sesionesInterrumpidas(institutionId, minutos, minutosGrabando);
   const cerradas: string[] = [];
   const conCoste: string[] = [];
 

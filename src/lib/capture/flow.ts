@@ -4,6 +4,7 @@ import { transcribePrerecorded } from "@/lib/deepgram/prerecorded";
 import type { NormalizedSegment } from "@/lib/deepgram/segments";
 import { DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_DURATION_SECONDS } from "@/lib/demo/seed-data";
 import { getEnv, isDeepgramConfigured } from "@/lib/env";
+import { entornoSinDatosReales, exigirEntornoSinDatosReales } from "@/lib/testing/guards";
 import {
   consultarTranscripcion,
   ESTADO_COMPLETADO,
@@ -96,12 +97,12 @@ export async function transcribirAhora(
   proveedor: "deepgram" | "simulado",
 ): Promise<ResultadoTranscripcion> {
   if (proveedor === "simulado") {
-    if (!getEnv().DEMO_MODE) {
-      throw new ApiError(
-        409,
-        "El proveedor simulado solo existe con DEMO_MODE activo. No es una alternativa de producción.",
-      );
-    }
+    // La misma guarda que el proveedor simulado de actas, y no `DEMO_MODE` a
+    // secas: lo que autoriza un atajo es que el entorno no tenga datos reales
+    // -base local o modo demostracion-, no una bandera que se puede colar en un
+    // despliegue. Tener dos criterios distintos para la misma clase de atajo es
+    // como se acaba abriendo uno de los dos sin querer.
+    exigirEntornoSinDatosReales("proveedor de transcripción simulado");
     return transcripcionSimulada();
   }
 
@@ -227,8 +228,10 @@ export function proveedoresDisponibles(): {
     },
     {
       proveedor: "simulado",
-      disponible: env.DEMO_MODE,
-      motivo: env.DEMO_MODE ? null : "El proveedor simulado requiere DEMO_MODE.",
+      disponible: entornoSinDatosReales(),
+      motivo: entornoSinDatosReales()
+        ? null
+        : "El proveedor simulado solo existe con base de datos local o en modo demostración.",
     },
   ];
 }
