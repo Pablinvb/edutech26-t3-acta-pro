@@ -1,6 +1,7 @@
 import type { ResultadoTranscripcion } from "@/lib/capture/flow";
 import { avanzar, type CaptureSession } from "@/lib/capture/repository";
 import type { Session } from "@/lib/session";
+import { assertTransition, hasReached } from "@/lib/meeting-state";
 
 /**
  * Guarda los segmentos normalizados y cierra la captura.
@@ -20,6 +21,41 @@ import type { Session } from "@/lib/session";
  * mismo. Que los dos terminen por el mismo sitio es lo que garantiza que una
  * captura completada signifique lo mismo en ambos casos.
  */
+
+/**
+ * La sesión de captura y la reunión tienen máquinas de estado separadas.
+ * Completar la transcripción no sirve si la reunión permanece en ready:
+ * /speakers requiere processing y redirige de vuelta al expediente.
+ *
+ * Se utiliza también para reconciliar capturas completadas previamente.
+ * Nunca mueve reuniones sin segmentos ni retrocede estados.
+ */
+export async function asegurarEtapaHablantes(session: Session, meetingId: string) {
+  const detail = await session.repository.getMeetingDetail(meetingId);
+  if (!detail || detail.meeting.institution_id !== session.institution.id ||
+      (detail.meeting.teacher_id !== session.profile.id && session.profile.role !== "admin")) {
+    throw new Error("La reunión no está disponible para este docente.");
+  }
+  const segments = await session.repository.listSegments(meetingId);
+  if (segments.length === 0) throw new Error("No existe una transcripción guardada para esta reunión.");
+
+  let status = detail.meeting.status;
+  if (hasReached(status, "processing")) return;
+  if (status === "ready") {
+    assertTransition(status, "recording");
+    await session.repository.updateMeeting(meetingId, {
+      status: "recording",
+      started_at: detail.meeting.started_at ?? new Date().toISOString(),
+    });
+    status = "recording";
+  }
+  assertTransition(status, "processing");
+  await session.repository.updateMeeting(meetingId, {
+    status: "processing",
+    ended_at: detail.meeting.ended_at ?? new Date().toISOString(),
+  });
+}
+
 export async function completarCaptura(
   session: Session,
   sesion: CaptureSession,
@@ -37,6 +73,8 @@ export async function completarCaptura(
       is_final: true,
     })),
   );
+
+  await asegurarEtapaHablantes(session, sesion.meeting_id);
 
   const cerrada = await avanzar(sesion, "transcription.completed", {
     proveedor,
