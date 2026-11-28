@@ -11,6 +11,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { idsFromCli, validCloudImport } from "./plaud-cloud-parse.mjs";
 
 const ejecutar = promisify(execFile);
 const PUERTO = 3190;
@@ -57,17 +58,14 @@ const servidor = createServer(async (req, res) => {
       const { stdout } = await ejecutar("plaud", ["files", "--page", "1", "--page-size", "20"],
         { timeout: 30000, maxBuffer: 200000, windowsHide: true, shell: process.platform === "win32" });
       // Solo IDs, nunca nombres, URL ni texto de las grabaciones.
-      const ids = [...new Set(stdout.match(/\bf_[a-f0-9]{32}\b/g) ?? [])];
+      const ids = idsFromCli(stdout);
       return contestar(res, 200, { ids, totalVisible: ids.length,
         note: "Solo aparecen archivos ya sincronizados. Verifique la duracion en PLAUD." }, cors);
     }
     if (req.method === "POST" && req.url === "/import") {
       if (importacionActiva) return contestar(res, 409, { error: "Ya hay una importacion en curso." }, cors);
       const datos = await cuerpo(req);
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(datos.meetingId || "") ||
-          !/^f_[a-f0-9]{32}$/.test(datos.fileId || "") ||
-          !(typeof datos.seconds === "number" && Number.isFinite(datos.seconds) && datos.seconds > 0 && datos.seconds <= 43200) ||
-          datos.confirmedConsent !== true) {
+      if (!validCloudImport(datos)) {
         return contestar(res, 400, { error: "Datos invalidos o falta confirmar el consentimiento." }, cors);
       }
       if (process.env.ACTA_PRO_PILOT_CONFIRMED !== "yes") {
