@@ -13,6 +13,14 @@ o administración, con la misma función que usa el resto de la aplicación.
 
 ## 1. Las operaciones
 
+**Son doce**, sobre ocho archivos de ruta. En el informe de la fase anterior
+escribí «once» y el número estaba mal; la tabla de abajo siempre tuvo las doce.
+
+El recuento ya no es una afirmación de prosa: `tests/unit/capture-contract-sync.test.ts`
+coteja esta tabla con los manejadores que existen de verdad y falla si divergen,
+en cualquiera de los dos sentidos. Comprobado en negativo: al documentar una
+ruta inexistente, falla.
+
 | Método y ruta | Qué hace |
 | --- | --- |
 | `POST /api/capture/sessions` | Abre una sesión, o devuelve la que ya se abrió con esa clave |
@@ -62,6 +70,34 @@ Lo impide un índice único parcial, y tiene una consecuencia deliberada: una
 sesión abandonada bloquea la reunión. De eso se encarga `POST
 /api/capture/recover`, que exige rol de administración y solo alcanza a la propia
 institución.
+
+#### El umbral del barrido depende del estado, y hay un motivo
+
+`updated_at` lo reescribe el disparador en **todo** UPDATE, y durante una
+grabación no hay ningún UPDATE: la sesión entra en `recording` y no se vuelve a
+tocar hasta que alguien la detiene. Su `updated_at` se queda clavado en el
+instante en que empezó a grabar.
+
+Con un umbral único de noventa minutos, el barrido habría cerrado como
+«abandonada» **una grabación de dos horas que seguía en curso**, tirando la
+reunión entera. No es hipotético: PLAUD documenta cinco horas de grabación
+máxima por archivo.
+
+Así que son dos umbrales: **ocho horas** para `recording` y noventa minutos para
+el resto. La alternativa era un latido que fuera tocando la fila cada pocos
+minutos; se descartó porque añade escrituras constantes y una vía nueva por la
+que un cliente podría mantener viva una sesión indefinidamente.
+
+Hay una prueba de integración que lo sostiene, y se verificó en negativo: con el
+umbral único antiguo, falla.
+
+#### Que `updated_at` no se pueda falsificar es deliberado
+
+Ni con el rol de servicio. Un cliente no puede hacer pasar por vieja una captura
+viva para que el barrido la cierre, porque el disparador reescribe la marca en
+cada escritura. La consecuencia es que una prueba que necesite envejecer una
+fila tiene que desactivar el disparador explícitamente, y eso está escrito en la
+propia prueba.
 
 ### El audio no pasa por el servidor
 
