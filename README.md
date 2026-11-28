@@ -136,7 +136,7 @@ la clave publicable, sin pasar por la aplicación.
 
 ## Pruebas
 
-**386 comprobaciones automatizadas**, todas ejecutadas. Ninguna cifra de aquí
+**420 comprobaciones automatizadas**, todas ejecutadas. Ninguna cifra de aquí
 está estimada.
 
 | Banco | Resultado |
@@ -145,7 +145,7 @@ está estimada.
 | SQL de seguridad | 186 / 186 · 9 archivos |
 | Concurrencia (dos conexiones reales) | 18 / 18 |
 | Integración contra Supabase local | 60 / 60 · 7 archivos |
-| Aislamiento entre dos instituciones, por la API | 16 / 16 |
+| └ de ellas, aislamiento entre dos instituciones por la API | 16 / 16 |
 | Instalación limpia sobre pila desechable | 16 / 16 |
 | Restauración del respaldo sobre un Supabase nuevo | 9 / 9 |
 | Verificación contra el proyecto remoto real | 16 / 16, residuo cero |
