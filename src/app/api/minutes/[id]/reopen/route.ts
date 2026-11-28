@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { requireApiSession, requireMeetingAccess } from "@/lib/session";
 import { ApiError, toErrorResponse } from "@/lib/api/http";
 import { assertTransition } from "@/lib/meeting-state";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 

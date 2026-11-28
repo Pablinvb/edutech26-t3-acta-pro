@@ -13,8 +13,16 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
   const { detail, session } = await loadMeeting(id);
   const planning = ["scheduled", "ready"].includes(detail.meeting.status) &&
     detail.participants.every(p => p.consent_status === "pending");
-  const local = session.mode === "supabase" && session.profile.id === detail.meeting.teacher_id &&
-    process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321" && process.env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188";
+  // Quién puede registrar o rectificar al representante: el docente
+  // responsable de **esta** reunión, con sesión contra base real.
+  //
+  // Antes exigía además que la aplicación corriera en direcciones locales, con
+  // lo que el formulario no aparecía en el sitio desplegado y el problema que
+  // viene a resolver —un representante guardado como «otro participante» que
+  // después bloquea las firmas— seguía sin solución para quien usa ACTA PRO de
+  // verdad. El control real es este mismo, más las guardas de
+  // `register_meeting_representative` en Postgres.
+  const puedeRectificar = session.mode === "supabase" && session.profile.id === detail.meeting.teacher_id;
   const candidates = detail.participants.filter(p => p.participant_type === "other" || p.participant_type === "representative");
 
   const options = [
@@ -55,7 +63,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
     <div className="space-y-8">
       <MeetingHeader detail={detail} current="participants" />
 
-      {local && (planning || candidates.length > 0) && !["signed","sent"].includes(detail.meeting.status) && (
+      {puedeRectificar && (planning || candidates.length > 0) && !["signed","sent"].includes(detail.meeting.status) && (
         <RepresentativeForm meeting={id} student={{ id: detail.student.id, name: detail.student.full_name }}
           planning={planning} people={candidates.map(p => ({ id: p.id, name: p.display_name }))}
           reps={detail.representatives.map(r => ({ id: r.id, name: r.full_name, email: r.email }))} />

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -77,10 +78,10 @@ export default function InvestigacionPage() {
   return (
     <main className="mx-auto w-full max-w-7xl px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <header className="mb-12 flex flex-wrap items-center justify-between gap-5 border-b border-line pb-6">
-        <a href="/" className="inline-flex items-center gap-3 font-bold tracking-wide text-ink" aria-label="Acta Pro, página principal">
+        <Link href="/" className="inline-flex items-center gap-3 font-bold tracking-wide text-ink" aria-label="Acta Pro, página principal">
           <span aria-hidden="true" className="rounded-xl bg-brand-500 px-3 py-2 text-xl text-white">A</span>
           <span className="text-lg">ACTA <span className="text-brand-300">PRO</span></span>
-        </a>
+        </Link>
         <nav aria-label="Navegación de investigación" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted">
           <a className="hover:text-brand-300" href="#investigacion">Investigación</a>
           <a className="hover:text-brand-300" href="#publico-objetivo">Público objetivo</a>
