@@ -20,6 +20,58 @@ import { plaudEstaConfigurado } from "@/lib/plaud/client";
  * y nada cambia.
  */
 
+/**
+ * Las tres formas de capturar una reunión.
+ *
+ * No se confunden con el proveedor de transcripción: el micrófono y un archivo
+ * subido acaban los dos en Deepgram, y el PLAUD puede acabar en PLAUD o, si
+ * algún día se confirma que entrega PCM en vivo, también en Deepgram.
+ */
+export type FuenteCaptura = "microfono" | "plaud" | "archivo";
+
+export interface CapacidadesCaptura {
+  fuente: FuenteCaptura;
+  etiqueta: string;
+  disponible: boolean;
+  enVivo: boolean;
+  /** Por qué no está disponible, en palabras que se puedan enseñar. */
+  motivo: string | null;
+}
+
+export function capturaDisponible(): CapacidadesCaptura[] {
+  const env = getEnv();
+  const deepgram = isDeepgramConfigured(env);
+  const plaud = plaudEstaConfigurado();
+
+  return [
+    {
+      fuente: "microfono",
+      etiqueta: "Micrófono de este equipo",
+      disponible: deepgram,
+      enVivo: deepgram,
+      motivo: deepgram ? null : "Falta configurar Deepgram.",
+    },
+    {
+      fuente: "plaud",
+      etiqueta: "Dispositivo PLAUD",
+      disponible: false,
+      enVivo: false,
+      // Se enumeran los tres bloqueos reales en lugar de uno genérico: quien
+      // lea esto necesita saber cuál le toca resolver.
+      motivo: plaud
+        ? "Falta la aplicación ACTA PRO Connect y confirmar que el dispositivo es compatible."
+        : "Faltan las credenciales de PLAUD, la aplicación ACTA PRO Connect y confirmar que el dispositivo es compatible.",
+    },
+    {
+      fuente: "archivo",
+      etiqueta: "Subir un archivo de audio",
+      disponible: deepgram,
+      enVivo: false,
+      motivo: deepgram ? null : "Falta configurar Deepgram.",
+    },
+  ];
+}
+
 export type FuenteTranscripcion = "deepgram" | "plaud";
 
 export interface CapacidadesFuente {
