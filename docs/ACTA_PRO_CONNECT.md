@@ -45,15 +45,19 @@ mientras la aplicación siga siendo lo que aquí se describe: delgada.
 
 | Capacidad | Dónde vive | Estado |
 | --- | --- | --- |
-| Autenticarse con la cuenta de ACTA PRO | Connect ↔ Supabase Auth | Mecanismo ya existente, falta usarlo desde Connect |
-| Buscar dispositivos PLAUD | Connect, SDK | Falta |
-| Emparejar | Connect, SDK | Falta |
-| Asociar a una reunión activa | Contrato con ACTA PRO | **Resuelto**: `capture_sessions` |
-| Iniciar y detener grabación | Connect, SDK | Falta |
-| Mostrar estado de conexión y grabación | Ambos | **Contrato resuelto**: ocho estados |
-| Transferir audio de forma segura | Connect → almacenamiento privado | Falta la subida; el bucket privado ya existe |
-| Enviar al proveedor de transcripción | ACTA PRO, en segundo plano | Adaptador preparado |
-| Comunicar el progreso | Eventos | **Contrato resuelto** |
+| Autenticarse con la cuenta de ACTA PRO | Connect ↔ Supabase Auth | Mecanismo existente; el cliente Swift ya manda la sesión |
+| Buscar dispositivos PLAUD | Connect, SDK | **Falta**: protocolo declarado, sin implementación |
+| Emparejar | Connect, SDK | **Falta**: necesita el SDK |
+| Asociar a una reunión activa | Contrato con ACTA PRO | **Hecho**: `POST /api/capture/sessions` |
+| Iniciar y detener grabación | Connect, SDK + ACTA PRO | Registro **hecho**; el control del aparato falta |
+| Mostrar estado de conexión y grabación | Ambos | **Hecho**: ocho estados y pantalla real |
+| Transferir audio de forma segura | Connect → almacenamiento privado | **Hecho** del lado del servidor, con verificación |
+| Enviar al proveedor de transcripción | ACTA PRO | **Hecho**: PLAUD, Deepgram y simulado |
+| Comunicar el progreso | Eventos | **Hecho**: siete eventos, de solo añadir |
+
+El contrato completo, con las decisiones de diseño y sus motivos, está en
+[CONTRATO_CAPTURA.md](CONTRATO_CAPTURA.md). El esqueleto de la aplicación y sus
+bloqueos, en [`connect/README.md`](../connect/README.md).
 
 ## 4. El contrato, que es lo que sí está construido
 
@@ -124,29 +128,42 @@ fuente PLAUD se reporta como no disponible y dice exactamente qué falta.
 
 Por orden, y siendo claro sobre de quién depende cada cosa:
 
-| # | Qué falta | De quién depende |
-| --- | --- | --- |
-| 1 | **Confirmar que un dispositivo de serie `880` está soportado** | PLAUD Developer |
-| 2 | Credenciales de socio (`PLAUD_CLIENT_ID`, `PLAUD_CLIENT_API_KEY`) | PLAUD Developer |
-| 3 | Aceptar el coste: se paga por transcripción y por dispositivo conectado | Decisión suya |
-| 4 | Construir Connect desde la plantilla nativa | Desarrollo, ~semanas |
-| 5 | Rutas HTTP de ACTA PRO para que Connect informe | Desarrollo, días |
-| 6 | Subida del audio al bucket privado desde Connect | Desarrollo |
-| 7 | Confirmar la forma real de la respuesta de transcripción | Una llamada autenticada |
-| 8 | Selector de fuente en la interfaz web | Desarrollo |
+| # | Qué falta | De quién depende | Estado |
+| --- | --- | --- | --- |
+| 1 | **Confirmar que un dispositivo de serie `880` está soportado** | PLAUD Developer | Pendiente |
+| 2 | Credenciales de socio (`PLAUD_CLIENT_ID`, `PLAUD_CLIENT_API_KEY`) | PLAUD Developer | Pendiente |
+| 3 | Aceptar el coste: se paga por transcripción y por dispositivo conectado | Decisión suya | Pendiente |
+| 4 | **Un Mac con Xcode.** Este proyecto se desarrolla en Windows | Equipo | Pendiente |
+| 5 | Implementar `DeviceBridge` contra `PlaudBleSDK.framework` | Desarrollo, tras 1–4 | Pendiente |
+| 6 | Rutas HTTP de ACTA PRO para que Connect informe | Desarrollo | **Hecho** |
+| 7 | Subida del audio al bucket privado, con verificación | Desarrollo | **Hecho** |
+| 8 | Selector de fuente en la interfaz web | Desarrollo | **Hecho** |
+| 9 | Confirmar la forma real de la respuesta de transcripción | Una llamada autenticada | Pendiente |
 
-**Los tres primeros no dependen de programar.** Mientras el 1 no se resuelva,
-el 4 puede ser trabajo perdido para *este* aparato concreto.
+**Los cuatro primeros no dependen de programar.** Mientras el 1 no se resuelva,
+el 5 puede ser trabajo perdido para *este* aparato concreto.
+
+El 4 merece una nota: **nada del Swift de `connect/` se ha compilado**, porque
+aquí no hay Xcode. No está «probado en iOS» ni «validado»; se escribió contra la
+documentación pública y se revisó a mano. Lo único de esa carpeta que sí está
+verificado es el contrato con el servidor, que no depende del SDK ni del aparato
+y que una prueba comprueba leyendo los archivos Swift de verdad.
 
 ## 7. Lo que no se ha hecho, y por qué
 
-- **No se ha creado la aplicación móvil.** Habría sido escribir código contra
-  un SDK que no se puede descargar sin ser socio, para un dispositivo cuya
-  compatibilidad no está confirmada.
-- **No se han escrito las rutas HTTP todavía.** El contrato que deben respetar
-  —estados, eventos, idempotencia, aislamiento— sí está, y es la parte que
-  habría que rehacer si se equivocara.
+- **No se ha implementado `DeviceBridge`.** Es la única pieza que toca el SDK, y
+  escribirla a ciegas contra una API que nadie ha leído parecería progreso sin
+  serlo: habría que rehacerla entera el día que llegue el SDK de verdad, y
+  mientras tanto daría la impresión de que falta menos de lo que falta.
+- **No se ha compilado nada de Swift.** No hay Xcode en esta máquina.
+- **No hay ingeniería inversa del Bluetooth**, ni análisis del protocolo del
+  dispositivo, ni uso de vías no documentadas. Si el SDK oficial no está
+  disponible, la respuesta es esperarlo, no rodearlo.
+- **No se simula ninguna conexión con hardware.** La pantalla de PLAUD no tiene
+  modo demostración, ni dispositivo de ejemplo, ni botón que la ponga en
+  «grabando». Los controles de grabación física están deshabilitados y dicen qué
+  falta.
 - **No hay n8n, ni flujos, ni automatizaciones.** Los contratos de eventos
-  existen para cuando los haya.
-- **No se ha tocado Deepgram, ni el sistema de firmas, ni producción**, y la
-  migración está aplicada **solo en local**.
+  existen para cuando los haya; hoy nadie los consume fuera de ACTA PRO.
+- **No se ha tocado Deepgram, ni el sistema de firmas, ni producción**, y las
+  migraciones están aplicadas **solo en local**.
