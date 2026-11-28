@@ -73,7 +73,10 @@ export function SpeakersForm({
             const launched = await fetch(payload.dispatchPath ?? "/.netlify/functions/minutes-background", {
               method:"POST", headers:{"X-Acta-Job":payload.dispatchToken!}, body:payload.jobId,
             });
-            if (launched.status !== 202) throw new Error("Netlify no aceptó el trabajo. Puede reanudarlo desde esta pantalla.");
+            if (launched.status !== 202) {
+              const problem = await launched.json().catch(() => ({}));
+              throw new Error(problem.error || "No se pudo iniciar el generador de actas. El trabajo permanece registrado; compruebe su estado antes de reintentarlo.");
+            }
             lastDispatch = Date.now();
           }
           setJobState(state === "queued" ? "En cola…" : "Redactando el borrador…");

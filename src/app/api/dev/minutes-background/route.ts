@@ -1,6 +1,6 @@
 import { toErrorResponse } from "@/lib/api/http";
 import { ApiError } from "@/lib/api/error";
-import { getEnv } from "@/lib/env";
+import { ejecutorLocalHabilitado } from "@/lib/anthropic/jobs";
 import { exigirEntornoSinDatosReales } from "@/lib/testing/guards";
 
 import manejadorDeFondo from "../../../../../netlify/functions/minutes-background";
@@ -58,7 +58,7 @@ export const maxDuration = 120;
  */
 export async function POST(request: Request) {
   try {
-    if (!getEnv().ACTA_LOCAL_JOB_RUNNER) {
+    if (!ejecutorLocalHabilitado()) {
       throw new ApiError(404, "El ejecutor local de trabajos no está activado.");
     }
     exigirEntornoSinDatosReales("ejecutor local de trabajos");
