@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,21 +30,31 @@ export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
   const [consent, setConsent] = useState(false);
   const [page, setPage] = useState(0);
   const [next, setNext] = useState(false);
-  const [busy, setBusy] = useState<Operation>(null);
+  const [busy, setBusy] = useState<Operation>("list");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const row = recordings.find(r => r.id === selected);
 
-  async function cloud(parameters: object) {
+  const cloud = useCallback(async (parameters: object, signal?: AbortSignal) => {
     const res = await fetch("/api/plaud-cloud", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ meetingId, ...parameters }), cache: "no-store" });
+      body: JSON.stringify({ meetingId, ...parameters }), cache: "no-store", signal });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "No se pudo contactar con el puente.");
     return data;
-  }
+  }, [meetingId]);
   function failure(error: unknown) {
     setError(error instanceof Error ? error.message : "No se completó la operación.");
   }
+  useEffect(() => {
+    const controller = new AbortController();
+    cloud({ action: "list", page: 1 }, controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      setRecordings(data.recordings); setPage(1); setNext(data.hasNext);
+    }).catch(e => { if (!controller.signal.aborted) failure(e); })
+      .finally(() => { if (!controller.signal.aborted) setBusy(null); });
+    return () => controller.abort();
+  }, [cloud]);
+
   async function list(number: number) {
     setBusy("list"); setError(""); setNotice("");
     try {
@@ -84,7 +94,7 @@ export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
   }
   return <Card>
     <CardHeader><CardTitle>Grabaciones de PLAUD Cloud</CardTitle>
-      <CardDescription>Selecciona el audio del NotePin que corresponde a esta reunión.</CardDescription></CardHeader>
+      <CardDescription>Sincroniza el NotePin en la aplicación PLAUD y selecciona aquí la grabación de esta reunión.</CardDescription></CardHeader>
     <CardBody className="space-y-4">
       <Button variant="secondary" disabled={!!busy} onClick={() => void list(page || 1)}>
         {busy === "list" ? "Consultando PLAUD…" : page ? "Actualizar grabaciones" : "Buscar grabaciones"}
@@ -116,6 +126,7 @@ export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
         <Button variant="secondary" disabled={!!busy} onClick={() => void transcribe()}>
           {busy === "transcribe" ? "Transcribiendo…" : "Transcribir con Deepgram (puede consumir créditos)"}</Button>}
       {row?.capture?.state === "completed" && <Button variant="secondary" onClick={() => router.push("/meetings/" + meetingId + "/speakers")}>Ver hablantes</Button>}
+      {busy === "import" && <div role="status"><progress aria-label="Importación en curso" /> Descargando el original y comprobando la copia privada…</div>}
       <div aria-live="polite">{notice && <Alert tone="info" title="Importación completada">{notice}</Alert>}
         {error && <Alert tone="danger" title="No se pudo continuar">{error}</Alert>}</div>
     </CardBody>

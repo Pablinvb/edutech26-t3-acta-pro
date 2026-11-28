@@ -18,6 +18,8 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
   const { detail, session } = await loadMeeting(id);
   requireStage(detail, "ready");
 
+  const localCloud = process.env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188" &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321";
   const participants = detail.participants;
   const allGranted =
     participants.length > 0 && participants.every((participant) => participant.consent_status === "granted");
@@ -41,7 +43,7 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
       ) : (
         <>
           <Alert tone="verified" title="Consentimiento registrado">
-            Todas las personas presentes autorizaron la grabación. Puede habilitar el micrófono.
+            Todas las personas presentes autorizaron la grabación. Elige una fuente de audio para esta reunión.
           </Alert>
           {/*
             La disponibilidad se calcula en el servidor, que es el único que
@@ -51,9 +53,8 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
           */}
           <CaptureSource
             meetingId={id}
-            cloudEnabled={process.env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188" &&
-              process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321" &&
-              session.profile.id === process.env.ACTA_PLAUD_TEACHER_ID}
+            localCloud={localCloud}
+            cloudEnabled={localCloud && session.profile.id === process.env.ACTA_PLAUD_TEACHER_ID}
             fuentes={capturaDisponible()}
             vinculacion={estadoDeVinculacion()}
             liveTranscriptionAvailable={isDeepgramConfigured()}

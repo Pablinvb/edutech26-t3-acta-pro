@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Recorder } from "@/app/(app)/meetings/[id]/record/recorder";
 import { PlaudPanel, type EstadoVinculacion } from "@/app/(app)/meetings/[id]/record/plaud-panel";
+import { PlaudCloudPanel } from "./plaud-cloud-panel";
 import { FilePanel } from "@/app/(app)/meetings/[id]/record/file-panel";
 import type { CapacidadesCaptura, FuenteCaptura } from "@/lib/transcription/sources";
 
@@ -24,6 +25,7 @@ import type { CapacidadesCaptura, FuenteCaptura } from "@/lib/transcription/sour
 export function CaptureSource({
   meetingId,
   fuentes,
+  localCloud,
   cloudEnabled,
   vinculacion,
   liveTranscriptionAvailable,
@@ -31,15 +33,15 @@ export function CaptureSource({
 }: {
   meetingId: string;
   fuentes: CapacidadesCaptura[];
+  localCloud: boolean;
   cloudEnabled: boolean;
   vinculacion: EstadoVinculacion;
   liveTranscriptionAvailable: boolean;
   demoModeAvailable: boolean;
 }) {
-  // Arranca en la primera fuente disponible, y si no hay ninguna, en el
-  // micrófono: es la que explica mejor qué falta.
+  const [showBluetooth, setShowBluetooth] = useState(false);
   const [fuente, setFuente] = useState<FuenteCaptura>(
-    fuentes.find((f) => f.disponible)?.fuente ?? "microfono",
+    localCloud ? "plaud" : fuentes.find((f) => f.disponible)?.fuente ?? "microfono",
   );
 
   return (
@@ -54,7 +56,7 @@ export function CaptureSource({
         <CardBody>
           <div role="radiogroup" aria-label="Fuente de captura" className="grid gap-3 sm:grid-cols-3">
             {fuentes.map((opcion) => {
-              const cloud = cloudEnabled && opcion.fuente === "plaud";
+              const cloud = localCloud && opcion.fuente === "plaud";
               const activa = opcion.fuente === fuente;
               return (
                 <button
@@ -70,12 +72,12 @@ export function CaptureSource({
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-ink">{cloud ? "PLAUD Cloud" : opcion.etiqueta}</span>
-                    <Badge tone={(cloud || opcion.disponible) ? "verified" : "neutral"}>
-                      {(cloud || opcion.disponible) ? "Disponible" : "No disponible"}
+                    <Badge tone={(cloud ? cloudEnabled : opcion.disponible) ? "verified" : "neutral"}>
+                      {cloud ? (cloudEnabled ? "Vinculado" : "Sin vincular") : opcion.disponible ? "Disponible" : "No disponible"}
                     </Badge>
                   </span>
                   <span className="mt-1 block text-xs text-ink-muted">
-                    {cloud ? "Importar desde la cuenta de PLAUD" : opcion.motivo ?? (opcion.enVivo ? "Transcribe durante la reunión." : "Transcribe al terminar.")}
+                    {cloud ? "Grabaciones sincronizadas del NotePin 880" : opcion.motivo ?? (opcion.enVivo ? "Transcribe durante la reunión." : "Transcribe al terminar.")}
                   </span>
                 </button>
               );
@@ -92,7 +94,16 @@ export function CaptureSource({
         />
       ) : null}
 
-      {fuente === "plaud" ? <PlaudPanel cloudEnabled={cloudEnabled} meetingId={meetingId} vinculacion={vinculacion} /> : null}
+      {fuente === "plaud" && (localCloud ? <>
+        {cloudEnabled ? <PlaudCloudPanel key={meetingId} meetingId={meetingId} /> : <Card>
+          <CardHeader><CardTitle>Vincula tu cuenta PLAUD</CardTitle>
+            <CardDescription>Pide al administrador de este equipo que vincule tu perfil docente con tu propia sesión de PLAUD. Una vez vinculada, tus grabaciones sincronizadas aparecerán aquí.</CardDescription>
+          </CardHeader>
+        </Card>}
+        <details onToggle={event => setShowBluetooth(event.currentTarget.open)}><summary className="cursor-pointer text-sm">Otros dispositivos y captura Bluetooth</summary>
+          {showBluetooth && <PlaudPanel meetingId={meetingId} vinculacion={vinculacion} />}
+        </details>
+      </> : <PlaudPanel meetingId={meetingId} vinculacion={vinculacion} />)}
 
       {fuente === "archivo" ? (
         <FilePanel meetingId={meetingId} demoModeAvailable={demoModeAvailable} />

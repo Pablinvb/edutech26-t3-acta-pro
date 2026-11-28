@@ -59,23 +59,37 @@ export function parametros(argv) {
   return v;
 }
 
+export function tipoAudioPlaud(audio, cabecera) {
+  const mime = (cabecera || "").split(";")[0].trim().toLowerCase();
+  const inicio = audio.toString("ascii", 0, 4);
+  if (inicio === "RIFF" && audio.toString("ascii", 8, 12) === "WAVE") return "audio/wav";
+  if (inicio === "OggS") return "audio/ogg";
+  if (audio.toString("ascii", 4, 8) === "ftyp") return "audio/mp4";
+  if (audio.subarray(0, 4).toString("hex") === "1a45dfa3") return "audio/webm";
+  if (inicio.startsWith("ID3") || (audio[0] === 255 && (audio[1] & 224) === 224 && (audio[1] & 6) !== 0)) return "audio/mpeg";
+  if (["audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/webm"].includes(mime)) return mime;
+  throw Object.assign(new Error("El formato entregado por PLAUD no está admitido por el almacenamiento."), { status: 415 });
+}
+
 export async function descargarAudio(url) {
   const respuesta = await fetch(url, { signal: AbortSignal.timeout(300000) });
   obligatorio(respuesta.ok && respuesta.body, "PLAUD no entrego audio descargable.");
   const longitud = Number(respuesta.headers.get("content-length") ?? 0);
-  obligatorio(!longitud || longitud <= LIMITE_BYTES, "Audio demasiado grande para este piloto (maximo 45 MiB).");
+  if (longitud > LIMITE_BYTES) throw Object.assign(new Error("La importación PLAUD admite hasta 45 MiB."), { status: 413 });
   const piezas = [];
   let bytes = 0;
   for await (const pieza of respuesta.body) {
     bytes += pieza.length;
     if (bytes > LIMITE_BYTES) {
       await respuesta.body.cancel().catch(() => {});
-      throw new Error("Audio demasiado grande para este piloto (maximo 45 MiB).");
+      throw Object.assign(new Error("La importación PLAUD admite hasta 45 MiB."), { status: 413 });
     }
     piezas.push(pieza);
   }
   obligatorio(bytes > 0, "El audio sincronizado esta vacio.");
-  return { audio: Buffer.concat(piezas), tipo: respuesta.headers.get("content-type")?.split(";")[0] ?? "audio/mpeg" };
+  obligatorio(!longitud || respuesta.headers.get("content-encoding") || bytes === longitud, "PLAUD entregó un audio incompleto.");
+  const audio = Buffer.concat(piezas);
+  return { audio, tipo: tipoAudioPlaud(audio, respuesta.headers.get("content-type")) };
 }
 
 async function autenticar() {

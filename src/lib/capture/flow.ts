@@ -123,7 +123,7 @@ export async function transcribirAhora(
   };
 }
 
-async function transcribirAudioGuardado(path: string) {
+export async function transcribirAudioGuardado(path: string) {
   if (!baseDeDatosLocal()) {
     return transcribePrerecorded({ url: await urlFirmadaDelAudio(path) }, "application/json");
   }

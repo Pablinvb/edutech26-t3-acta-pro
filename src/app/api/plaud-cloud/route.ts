@@ -22,6 +22,8 @@ async function bridge(path: string, key: string) {
     headers: { "x-actapro-bridge-key": key }, redirect: "error", cache: "no-store",
     signal: AbortSignal.timeout(300000),
   }).catch(() => { throw new ApiError(503, "El puente está desconectado. Abre Iniciar PLAUD Cloud en el equipo."); });
+  if (res.status === 413) throw new ApiError(413, "El audio supera los 45 MiB admitidos por el puente local.");
+  if (res.status === 415) throw new ApiError(415, "El formato entregado por PLAUD no es compatible con el almacenamiento.");
   if (!res.ok) throw new ApiError(502, "El puente no pudo consultar PLAUD. Revisa su configuración y la sincronización del dispositivo.");
   return res;
 }

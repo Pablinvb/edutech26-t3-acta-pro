@@ -7,20 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-/**
- * Subir un archivo de audio ya grabado.
- *
- * Reutiliza la ruta de recuperación de transcripción, que es la que ya
- * transcribe una grabación completa y está probada. No se duplica el camino:
- * una segunda forma de hacer lo mismo es una segunda forma de que falle.
- *
- * El tope son 4 MB y no es un número elegido: una función de Netlify admite 6
- * MB de cuerpo y codifica el binario en base64, lo que añade cerca de un 30 %.
- * Pasado eso la plataforma rechaza la petición **antes** de que llegue al
- * código, de modo que sin esta comprobación el mensaje sería un error de red
- * sin explicación.
- */
-const TOPE_BYTES = 4_000_000;
+import { appendRecoveryAudio, MAX_PRIVATE_BYTES } from "@/lib/transcription/upload-audio";
 
 const FORMATOS = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"];
 
@@ -51,11 +38,8 @@ export function FilePanel({
         setError("El archivo está vacío.");
         return;
       }
-      if (archivo.size > TOPE_BYTES) {
-        setError(
-          `El archivo mide ${(archivo.size / 1_000_000).toFixed(1)} MB y el máximo por esta vía es 4 MB. ` +
-            "Para grabaciones más largas, use el micrófono del equipo: su recuperación sube el audio al almacenamiento privado.",
-        );
+      if (archivo.size > MAX_PRIVATE_BYTES) {
+        setError("El almacenamiento privado admite hasta 50 MiB por archivo.");
         return;
       }
       const tipo = (archivo.type || "audio/webm").split(";")[0];
@@ -65,6 +49,7 @@ export function FilePanel({
       }
     }
 
+    if (!opciones.demo && !window.confirm("¿Autorizar la transcripción con Deepgram? Puede consumir créditos.")) return;
     setEnviando(true);
     try {
       // La reunión tiene que pasar por `recording` para llegar a `processing`:
@@ -81,7 +66,7 @@ export function FilePanel({
       const formulario = new FormData();
       formulario.append("meetingId", meetingId);
       if (opciones.demo) formulario.append("source", "demo");
-      else if (archivo) formulario.append("audio", archivo, archivo.name);
+      else if (archivo) await appendRecoveryAudio(formulario, meetingId, archivo, archivo.name);
 
       const respuesta = await fetch("/api/transcriptions/recover", {
         method: "POST",
@@ -113,8 +98,7 @@ export function FilePanel({
       <CardHeader>
         <CardTitle>Subir un archivo de audio</CardTitle>
         <CardDescription>
-          Para una reunión que ya se grabó con otro medio. Se transcribe completa y pasa a la
-          asignación de hablantes, igual que una grabación hecha aquí.
+          Para audio guardado en este equipo (hasta 50 MiB). Para una grabación sincronizada del NotePin, elige PLAUD Cloud.
         </CardDescription>
       </CardHeader>
       <CardBody className="space-y-4">
@@ -140,7 +124,7 @@ export function FilePanel({
 
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => void enviar()} disabled={enviando || !archivo}>
-            {enviando ? "Transcribiendo…" : "Transcribir el archivo"}
+            {enviando ? "Procesando archivo…" : "Transcribir archivo con Deepgram"}
           </Button>
           {demoModeAvailable ? (
             <Button variant="secondary" onClick={() => void enviar({ demo: true })} disabled={enviando}>

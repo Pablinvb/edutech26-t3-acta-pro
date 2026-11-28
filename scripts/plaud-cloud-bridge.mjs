@@ -36,7 +36,8 @@ createServer(async (req, res) => {
       return res.end(audio);
     }
     return json(res, 404, { error: "Ruta inexistente." });
-  } catch {
+  } catch (error) {
+    if ([413, 415].includes(error?.status)) return json(res, error.status, { error: error.message });
     return json(res, 502, { error: "PLAUD no pudo entregar los datos. Comprueba la sincronización y la sesión del CLI." });
   }
 }).listen(puerto, "127.0.0.1", () => console.log("Puente PLAUD Cloud disponible en 127.0.0.1:3190."));

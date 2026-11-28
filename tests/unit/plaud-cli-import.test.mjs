@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enlaceDePlaud, parametros, importar } from "../../scripts/plaud-cli-import.mjs";
+import { enlaceDePlaud, parametros, importar, tipoAudioPlaud } from "../../scripts/plaud-cli-import.mjs";
 
 test("reconoce la URL temporal sin revelar tokens", () => {
   assert.equal(enlaceDePlaud("Audio URL: https://media.example.com/recording.mp3?sig=abc"), "https://media.example.com/recording.mp3?sig=abc");
@@ -39,4 +39,10 @@ test("la continuación sin permiso o con un proveedor reservado nunca solicita D
   assert.equal(peticiones.mock.callCount(), 0);
   await assert.rejects(importar([...args, "--transcribe"]), /solicitud de proveedor/);
   assert.equal(peticiones.mock.callCount(), 1);
+});
+
+test("identifica WAV y M4A aunque PLAUD envíe un MIME genérico", () => {
+  assert.equal(tipoAudioPlaud(Buffer.from("RIFF0000WAVE"), "application/octet-stream"), "audio/wav");
+  assert.equal(tipoAudioPlaud(Buffer.from("0000ftypM4A "), "application/octet-stream"), "audio/mp4");
+  assert.throws(() => tipoAudioPlaud(Buffer.from("desconocido"), "application/octet-stream"), /formato/);
 });

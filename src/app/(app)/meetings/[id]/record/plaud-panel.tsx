@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CaptureState } from "@/lib/capture/state";
 import { formatClock } from "@/lib/utils";
-import { PlaudCloudPanel } from "@/app/(app)/meetings/[id]/record/plaud-cloud-panel";
 
 export interface EstadoVinculacion {
   puedeVincular: boolean;
@@ -72,11 +71,9 @@ const TONO: Record<CaptureState, BadgeTone> = {
  * existe, lo dice en lugar de inventarse una.
  */
 export function PlaudPanel({
-  cloudEnabled,
   meetingId,
   vinculacion,
 }: {
-  cloudEnabled: boolean;
   meetingId: string;
   vinculacion: EstadoVinculacion;
 }) {
@@ -149,7 +146,6 @@ export function PlaudPanel({
 
   return (
     <div className="space-y-5">
-      {cloudEnabled && <PlaudCloudPanel meetingId={meetingId} />}
       <Card>
       <CardHeader>
         <span className="flex flex-wrap items-center justify-between gap-2">
