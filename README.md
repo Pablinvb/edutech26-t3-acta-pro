@@ -70,8 +70,6 @@ flowchart TD
 
 ## Bitácora del proyecto
 
-**Responsable de la organización y redacción del README:** Ana Parreño.
-
 ### Declaración de trabajo previo
 
 Al corte de las 17:00 del 27 de noviembre de 2026, el historial registraba 32 commits. El último de ese período fue [e062743](https://github.com/Pablinvb/edutech26-t3-acta-pro/commit/e062743), a las 14:06. La declaración original identifica también los tres primeros commits documentales posteriores al corte. [Consultar la declaración](PRIOR_WORK.md) · [Ver el historial actualizado](https://github.com/Pablinvb/edutech26-t3-acta-pro/commits/main/)
