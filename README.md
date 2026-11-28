@@ -37,9 +37,14 @@ migración ni de pruebas.
 | Sincronización remota y despliegue | 26 nov 2026 | 7 | `5b2e72f` … `0934382` — 9 migraciones aplicadas al proyecto remoto, publicación en Netlify, dos regresiones corregidas |
 | Preparación del piloto institucional | 27 nov 2026, 06:25–14:06 | 7 | `703e1be` … `e062743` — aislamiento entre instituciones, identidad de firmantes, generación en segundo plano, CSP, integración continua |
 
-**Lo único posterior a las 17:00 es este propio README**, escrito para presentar
-el trabajo. No describe nada que no estuviera ya construido y probado antes de
-esa hora.
+**Lo posterior a las 17:00 son tres commits, y los tres son documentación**:
+este README, los tres diagramas de `docs/img/` y una corrección de cifras en
+este mismo archivo. Ninguno toca `src/`, `supabase/`, `tests/`, `scripts/` ni la
+configuración de despliegue, y ninguno describe nada que no estuviera ya
+construido y probado antes de esa hora.
+
+El detalle completo —cada commit posterior con su hora y sus archivos— está en
+[`PRIOR_WORK.md`](PRIOR_WORK.md).
 
 Para verificarlo:
 
