@@ -125,7 +125,20 @@ export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
       {row?.capture?.state === "transcribing" && row.capture.hasAudio && !row.capture.hasProvider &&
         <Button variant="secondary" disabled={!!busy} onClick={() => void transcribe()}>
           {busy === "transcribe" ? "Transcribiendo…" : "Transcribir con Deepgram (puede consumir créditos)"}</Button>}
-      {row?.capture?.state === "completed" && <Button variant="secondary" onClick={() => router.push("/meetings/" + meetingId + "/speakers")}>Ver hablantes</Button>}
+      {row?.capture?.state === "completed" && <Button variant="secondary" disabled={!!busy} onClick={async () => {
+        if (!row.capture) return;
+        setBusy("transcribe"); setError("");
+        try {
+          const response = await fetch("/api/capture/sessions/" + row.capture.id + "/transcription", { cache: "no-store" });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error || "No se pudo comprobar la transcripción.");
+          if (result.estado !== "completed" || !(result.intervenciones > 0)) {
+            throw new Error("La captura no contiene intervenciones transcritas. Revisa el audio antes de continuar.");
+          }
+          router.push("/meetings/" + meetingId + "/speakers");
+          router.refresh();
+        } catch (e) { failure(e); } finally { setBusy(null); }
+      }}>Ver hablantes</Button>}
       {busy === "import" && <div role="status"><progress aria-label="Importación en curso" /> Descargando el original y comprobando la copia privada…</div>}
       <div aria-live="polite">{notice && <Alert tone="info" title="Importación completada">{notice}</Alert>}
         {error && <Alert tone="danger" title="No se pudo continuar">{error}</Alert>}</div>
