@@ -33,7 +33,7 @@ const cuerpoNuevaSesion = z.object({
 
 export async function POST(request: Request) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     if (session.mode !== "supabase") {
       throw new ApiError(403, "Se requiere una sesión docente con base de datos real.");
     }
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
 /** La captura sin terminar de una reunión, si la hay. */
 export async function GET(request: Request) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const meetingId = new URL(request.url).searchParams.get("meetingId");
     const id = z.uuid().parse(meetingId);
     await requireMeetingAccess(session, id);

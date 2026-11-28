@@ -334,23 +334,7 @@ describe("recorrido integral de captura hasta el acta y el PDF", () => {
   });
 
   it("pasos 6 y 7: transcribir con el proveedor simulado y normalizar segmentos", async () => {
-    // La entrega fallida dejó la sesión en `failed`: se reintenta desde el
-    // principio, que es lo que la máquina permite.
-    const reintento = await abrirCaptura(
-      peticion({ meetingId: ids.meeting, source: "archivo", idempotencyKey: `reintento-${randomUUID()}` }),
-    );
-    sesionDeCaptura = (await reintento.json()).session.id;
-
-    await grabacion(peticion({ action: "start" }), params({ id: sesionDeCaptura }));
-    await grabacion(peticion({ action: "stop", duracionSegundos: 1500 }), params({ id: sesionDeCaptura }));
-    const { path, token } = await (await pedirDestino(peticion(), params({ id: sesionDeCaptura }))).json();
-    const bytes = audioFicticio();
-    await admin.storage.from(BUCKET_AUDIO).uploadToSignedUrl(path, token, bytes, { contentType: "audio/wav" });
-    await confirmarAudio(
-      peticion({ bytes: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex") }),
-      params({ id: sesionDeCaptura }),
-    );
-
+    // La respuesta incompatible no consume una reserva. Continúa sobre el audio ya transferido.
     const respuesta = await pedirTranscripcion(
       peticion({ proveedor: "simulado" }),
       params({ id: sesionDeCaptura }),

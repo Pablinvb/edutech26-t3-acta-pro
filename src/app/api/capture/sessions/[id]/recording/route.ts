@@ -30,7 +30,7 @@ const cuerpo = z.discriminatedUnion("action", [
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesionDeDocente(session, id);
     const datos = await readJson(request, cuerpo);

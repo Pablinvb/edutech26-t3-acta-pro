@@ -13,8 +13,7 @@ o administración, con la misma función que usa el resto de la aplicación.
 
 ## 1. Las operaciones
 
-**Son doce**, sobre ocho archivos de ruta. En el informe de la fase anterior
-escribí «once» y el número estaba mal; la tabla de abajo siempre tuvo las doce.
+**Son trece**, sobre nueve archivos de ruta.
 
 El recuento ya no es una afirmación de prosa: `tests/unit/capture-contract-sync.test.ts`
 coteja esta tabla con los manejadores que existen de verdad y falla si divergen,
@@ -34,6 +33,7 @@ ruta inexistente, falla.
 | `POST /api/capture/sessions/{id}/transcription` | Solicita la transcripción |
 | `GET /api/capture/sessions/{id}/transcription` | Consulta el progreso |
 | `POST /api/capture/sessions/{id}/segments` | Entrega una transcripción obtenida por Connect |
+| `POST /api/capture/sessions/{id}/heartbeat` | «Sigo aquí»: distingue una captura viva de una abandonada |
 | `POST /api/capture/recover` | Cierra las capturas abandonadas de la institución |
 
 ## 2. Los ocho estados
@@ -71,25 +71,22 @@ sesión abandonada bloquea la reunión. De eso se encarga `POST
 /api/capture/recover`, que exige rol de administración y solo alcanza a la propia
 institución.
 
-#### El umbral del barrido depende del estado, y hay un motivo
+#### Recuperación y facturación
 
-`updated_at` lo reescribe el disparador en **todo** UPDATE, y durante una
-grabación no hay ningún UPDATE: la sesión entra en `recording` y no se vuelve a
-tocar hasta que alguien la detiene. Su `updated_at` se queda clavado en el
-instante en que empezó a grabar.
+Las rutas de sesión admiten la cookie web o un token Bearer verificado por Supabase Auth. El repositorio usa esa misma identidad para las lecturas con RLS. El propietario envía un heartbeat autenticado cada cinco minutos. El barrido administrativo clasifica grabaciones inactivas durante ocho horas en `grabacionesPorRevisar`. Una grabación sin conexión puede reanudarse incluso después de ese plazo. Las transcripciones pendientes también requieren revisión. En otros estados, el cierre compara la versión temporal leída con la actual y cede si hubo actividad concurrente.
 
-Con un umbral único de noventa minutos, el barrido habría cerrado como
-«abandonada» **una grabación de dos horas que seguía en curso**, tirando la
-reunión entera. No es hipotético: PLAUD documenta cinco horas de grabación
-máxima por archivo.
+La reserva y su asiento en `audit_logs` se confirman en la misma transacción antes de solicitar trabajo. Un POST concurrente recibe 409. Si se pierde la respuesta, GET devuelve `resultado_incierto`. Si el identificador ya está guardado, repetir GET consulta el trabajo existente. Un fallo de red durante esa consulta conserva la referencia.
 
-Así que son dos umbrales: **ocho horas** para `recording` y noventa minutos para
-el resto. La alternativa era un latido que fuera tocando la fila cada pocos
-minutos; se descartó porque añade escrituras constantes y una vía nueva por la
-que un cliente podría mantener viva una sesión indefinidamente.
+Para reconciliar una reserva PLAUD, el operador autorizado debe verificar con PLAUD que la referencia corresponde exactamente al audio, cuenta e institución del expediente. Si falta evidencia se mantiene en revisión. Con evidencia se puede ejecutar esta actualización parametrizada en una transacción administrativa y exigir exactamente una fila devuelta. El disparador registra la confirmación y el índice único impide asignar el mismo trabajo a dos capturas. Después, usar GET desde la cuenta autorizada.
 
-Hay una prueba de integración que lo sostiene, y se verificó en negativo: con el
-umbral único antiguo, falla.
+```sql
+UPDATE public.capture_sessions
+SET provider_transcription_id = $1, provider_confirmed = true
+WHERE id = $2 AND institution_id = $3 AND meeting_id = $4
+  AND state = 'transcribing' AND provider = 'plaud'
+  AND NOT provider_confirmed AND provider_transcription_id IS NULL
+RETURNING id;
+```
 
 #### Que `updated_at` no se pueda falsificar es deliberado
 

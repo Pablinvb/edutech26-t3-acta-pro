@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pedirAPlaud, recogerDePlaud } from "@/lib/capture/flow";
+import { urlDePlaud } from "@/lib/plaud/client";
 import { mapearTranscripcionPlaud } from "@/lib/plaud/segments";
 import { capacidades, fuentePorDefecto, fuentesEnVivo } from "@/lib/transcription/sources";
 import { resetEnvCache } from "@/lib/env";
@@ -35,6 +37,14 @@ describe("traducción de la transcripción de PLAUD", () => {
     expect(resultado.segments[1].confidence).toBeNull();
     expect(resultado.duration).toBe(9);
     expect(resultado.text).toBe("Buenas tardes, gracias por venir. Gracias a usted.");
+  });
+
+  it("lee los resultados anidados que utiliza la plantilla de PLAUD", () => {
+    const resultado = mapearTranscripcionPlaud({
+      status: "SUCCESS", data: { results: [{ start: 0, end: 4, text: "Prueba", speaker_id: "Docente" }] },
+    });
+    expect(resultado.segments[0].speaker).toBe("Docente");
+    expect(resultado.duration).toBe(4);
   });
 
   it("detecta marcas en milisegundos y las pasa a segundos", () => {
@@ -117,5 +127,77 @@ describe("fuentes de transcripción disponibles", () => {
     const plaud = capacidades().find((f) => f.nombre === "plaud")!;
     expect(plaud.configurada).toBe(false);
     expect(fuentesEnVivo()).not.toContain("plaud");
+  });
+});
+
+describe("construcción de la URL de PLAUD", () => {
+  /**
+   * El fallo que esto fija costaría un diagnóstico entero mal interpretado.
+   *
+   * `new URL("/open/...", "https://host/developer/api")` devuelve
+   * `https://host/open/...`: una ruta que empieza por barra es absoluta y
+   * **descarta el camino de la base**. El cliente lo hacía así, de modo que
+   * todas sus llamadas iban a una URL inexistente.
+   *
+   * No se notaba porque sin credenciales no se llamaba a nada. El día que
+   * llegaran, cada petición habría devuelto 404 y lo primero que se habría
+   * revisado serían las credenciales, que estarían perfectamente bien.
+   *
+   * Comprobado contra el host real el 2026-11-28: la URL mala responde 404 y
+   * la buena, 401. Un 401 es lo correcto para una ruta que existe y a la que
+   * no se está autorizado.
+   */
+  const BASE = "https://platform-us.plaud.ai/developer/api";
+
+  it("conserva el camino de la base", () => {
+    expect(urlDePlaud(BASE, "/open/partner/ai/transcriptions/").href).toBe(
+      "https://platform-us.plaud.ai/developer/api/open/partner/ai/transcriptions/",
+    );
+  });
+
+  it("da igual que la ruta lleve barra inicial o no", () => {
+    expect(urlDePlaud(BASE, "open/partner/ai/transcriptions/").href).toBe(
+      urlDePlaud(BASE, "/open/partner/ai/transcriptions/").href,
+    );
+    // Varias barras seguidas tampoco deben producir una ruta rara.
+    expect(urlDePlaud(BASE, "///open/x").href).toBe(
+      "https://platform-us.plaud.ai/developer/api/open/x",
+    );
+  });
+
+  it("da igual que la base termine en barra o no", () => {
+    expect(urlDePlaud(`${BASE}/`, "/open/x").href).toBe(urlDePlaud(BASE, "/open/x").href);
+  });
+
+  it("no se sale del host ni del camino de la base", () => {
+    // Una ruta no debe poder redirigir la llamada a otro sitio.
+    expect(urlDePlaud(BASE, "/open/x").hostname).toBe("platform-us.plaud.ai");
+    expect(urlDePlaud(BASE, "/open/x").pathname.startsWith("/developer/api/")).toBe(true);
+  });
+})
+
+describe("contrato del trabajo PLAUD con transporte simulado", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    resetEnvCache();
+  });
+
+  it("reserva una referencia y consulta el mismo trabajo hasta obtener los segmentos", async () => {
+    vi.stubEnv("PLAUD_CLIENT_ID", "ficticio");
+    vi.stubEnv("PLAUD_CLIENT_API_KEY", "ficticia");
+    resetEnvCache();
+    const fetchSimulado = vi.fn()
+      .mockResolvedValueOnce(Response.json({ transcription_id: "trabajo-1" }))
+      .mockResolvedValueOnce(Response.json({ status: "PROGRESS" }))
+      .mockResolvedValueOnce(Response.json({ status: "SUCCESS", data: { results: [
+        { start: 0, end: 9, text: "Reunión ficticia.", speaker_id: "A" },
+      ] } }));
+    vi.stubGlobal("fetch", fetchSimulado);
+    const id = await pedirAPlaud("https://example.invalid/audio");
+    expect(id).toBe("trabajo-1");
+    expect(await recogerDePlaud(id)).toBeNull();
+    expect((await recogerDePlaud(id))?.duration).toBe(9);
+    expect(fetchSimulado.mock.calls.map(([, init]) => init.method)).toEqual(["POST", "GET", "GET"]);
   });
 });

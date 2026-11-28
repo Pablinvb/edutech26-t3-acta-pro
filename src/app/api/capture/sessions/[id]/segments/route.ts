@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ApiError, readJson, toErrorResponse } from "@/lib/api/http";
 import { cargarSesionDeDocente } from "@/lib/capture/access";
 import { completarCaptura } from "@/lib/capture/complete";
-import { avanzar, marcarFallida } from "@/lib/capture/repository";
+import { avanzar, reservarProveedor, confirmarProveedor } from "@/lib/capture/repository";
 import { requireApiSession } from "@/lib/session";
 import { mapearTranscripcionPlaud } from "@/lib/plaud/segments";
 
@@ -38,7 +38,7 @@ const cuerpo = z.object({
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesionDeDocente(session, id);
     const { respuesta } = await readJson(request, cuerpo);
@@ -49,31 +49,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (sesion.state !== "transcribing") {
       throw new ApiError(409, "Los segmentos se entregan después de transferir el audio.");
     }
-    if (sesion.provider && sesion.provider !== "plaud") {
-      throw new ApiError(
-        409,
-        `Esta captura se encargó a «${sesion.provider}». No se puede completar con una respuesta de PLAUD.`,
-      );
+    if (sesion.provider) {
+      throw new ApiError(409, "Esta captura ya tiene una reserva. Consulte el trabajo existente.");
     }
-
-    // Si el servidor no fue quien pidió la transcripción, el historial tiene un
-    // hueco: falta el evento de la solicitud. Se registra ahora, antes de dar
-    // nada por completado, para que la secuencia de eventos siga siendo legible.
-    const encargada = sesion.provider
-      ? sesion
-      : await avanzar(sesion, "transcription.requested", { proveedor: "plaud" }, { provider: "plaud" });
-
-    let mapeada;
-    try {
-      mapeada = mapearTranscripcionPlaud(respuesta);
-    } catch (fallo) {
-      await marcarFallida(
-        encargada,
-        "plaud",
-        fallo instanceof ApiError ? fallo.message : "La respuesta de PLAUD no se pudo interpretar.",
-      ).catch(() => undefined);
-      throw fallo;
-    }
+    const mapeada = mapearTranscripcionPlaud(respuesta);
+    const reservada = await reservarProveedor(sesion, "plaud");
+    const confirmada = await confirmarProveedor(reservada, null);
+    const encargada = await avanzar(confirmada, "transcription.requested", { proveedor: "plaud" });
 
     return NextResponse.json(
       await completarCaptura(session, encargada, "plaud", {

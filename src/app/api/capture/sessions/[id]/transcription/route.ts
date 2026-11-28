@@ -5,11 +5,17 @@ import { ApiError, checkRateLimit, readJson, toErrorResponse } from "@/lib/api/h
 import { cargarSesionDeDocente } from "@/lib/capture/access";
 import {
   pedirAPlaud,
+  prepararAudioPlaud,
   recogerDePlaud,
   transcribirAhora,
   type ResultadoTranscripcion,
 } from "@/lib/capture/flow";
-import { avanzar, marcarFallida } from "@/lib/capture/repository";
+import {
+  avanzar,
+  confirmarProveedor,
+  marcarFallida,
+  reservarProveedor,
+} from "@/lib/capture/repository";
 import { completarCaptura } from "@/lib/capture/complete";
 import { requireApiSession } from "@/lib/session";
 
@@ -34,7 +40,7 @@ const cuerpo = z.object({ proveedor: z.enum(["deepgram", "plaud", "simulado"]) }
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesionDeDocente(session, id);
     const { proveedor } = await readJson(request, cuerpo);
@@ -49,51 +55,65 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         "La transcripción se solicita después de transferir el audio.",
       );
     }
-    // Prevención de duplicados. La columna `provider` solo se escribe al
-    // solicitar, de modo que encontrarla puesta significa que ya hubo una
-    // solicitud: ni un reintento del cliente ni un doble clic deben pagar dos.
-    if (sesion.provider) {
+    // Prevención de duplicados, en dos casos que **no** son el mismo.
+    if (sesion.provider && sesion.provider_confirmed) {
       throw new ApiError(
         409,
         `Ya se solicitó la transcripción a «${sesion.provider}». Consulte el progreso en lugar de volver a pedirla.`,
       );
     }
+    if (sesion.provider && !sesion.provider_confirmed) {
+      // El caso dudoso: se llamó al proveedor y no se sabe si la llamada llegó.
+      // Reintentar aquí es exactamente lo que podría pagar dos veces, así que
+      // se niega y se dice por qué en lugar de dejar que alguien lo descubra en
+      // la factura.
+      throw new ApiError(
+        409,
+        `Se solicitó la transcripción a «${sesion.provider}» y no se pudo confirmar que la petición llegara. ` +
+          "Puede haber un trabajo ya encargado. Consulte el progreso antes de volver a pedirla.",
+      );
+    }
+
+    // **Se reserva antes de llamar.** Si se llamara primero y la respuesta se
+    // perdiera, la sesión quedaría sin proveedor y un reintento pediría otra
+    // vez: dos trabajos y dos cargos por el mismo audio. Reservando primero, el
+    // peor caso es una sesión reservada sin confirmar, que se puede mirar; un
+    // cobro doble no se puede deshacer.
+    //
+    // La reserva es condicional en la base: dos clics simultáneos no pueden
+    // reservar los dos.
+    const audioPlaud = proveedor === "plaud" ? await prepararAudioPlaud(sesion) : null;
+    const reservada = await reservarProveedor(sesion, proveedor);
 
     if (proveedor === "plaud") {
-      const referencia = await pedirAPlaud(sesion);
-      const pedida = await avanzar(
-        sesion,
-        "transcription.requested",
-        { proveedor },
-        { provider: proveedor, provider_transcription_id: referencia },
-      );
+      if (!audioPlaud) throw new ApiError(503, "Falta la URL del audio preparado.");
+      // Ante una respuesta perdida se conserva la reserva para reconciliación.
+      const referencia = await pedirAPlaud(audioPlaud);
+      const confirmada = await confirmarProveedor(reservada, referencia);
+      const pedida = await avanzar(confirmada, "transcription.requested", { proveedor });
       return NextResponse.json(
         { session: pedida, pendiente: true },
         { status: 202, headers: { "Cache-Control": "no-store" } },
       );
     }
 
-    const pedida = await avanzar(
-      sesion,
-      "transcription.requested",
-      { proveedor },
-      { provider: proveedor },
-    );
-
     let resultado: ResultadoTranscripcion;
     try {
-      resultado = await transcribirAhora(pedida, proveedor);
+      resultado = await transcribirAhora(reservada, proveedor);
     } catch (fallo) {
       // La sesión no se queda diciendo que está transcribiendo algo que ya
       // falló. El motivo se traduce antes de guardarlo: el error crudo del
       // proveedor puede traer fragmentos de lo que se dijo.
       await marcarFallida(
-        pedida,
+        reservada,
         proveedor,
         fallo instanceof ApiError ? fallo.message : "El proveedor de transcripción falló.",
       ).catch(() => undefined);
       throw fallo;
     }
+
+    const confirmada = await confirmarProveedor(reservada, null);
+    const pedida = await avanzar(confirmada, "transcription.requested", { proveedor });
 
     return NextResponse.json(await completarCaptura(session, pedida, proveedor, resultado), {
       headers: { "Cache-Control": "no-store" },
@@ -111,9 +131,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
  * repartida en consultas, que es la única forma de hacerla sin una función en
  * segundo plano dedicada.
  */
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesionDeDocente(session, id);
 
@@ -130,6 +150,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       );
     }
 
+    if (sesion.state === "transcribing" && sesion.provider && !sesion.provider_confirmed) {
+      return NextResponse.json({ estado: "resultado_incierto", proveedor: sesion.provider, requiereRevision: true },
+        { headers: { "Cache-Control": "no-store" } });
+    }
+
     if (sesion.state !== "transcribing" || sesion.provider !== "plaud") {
       return NextResponse.json(
         { estado: sesion.state, proveedor: sesion.provider, pendiente: sesion.state === "transcribing" },
@@ -141,17 +166,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       throw new ApiError(409, "La solicitud a PLAUD no dejó identificador que consultar.");
     }
 
-    let resultado: ResultadoTranscripcion | null;
-    try {
-      resultado = await recogerDePlaud(sesion.provider_transcription_id);
-    } catch (fallo) {
-      await marcarFallida(
-        sesion,
-        "plaud",
-        fallo instanceof ApiError ? fallo.message : "PLAUD falló al entregar la transcripción.",
-      ).catch(() => undefined);
-      throw fallo;
-    }
+    const resultado = await recogerDePlaud(sesion.provider_transcription_id);
 
     if (!resultado) {
       return NextResponse.json(

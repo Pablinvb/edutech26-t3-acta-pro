@@ -137,7 +137,7 @@ export async function transcribirAhora(
  * Así que esta función pide y sale. La espera se convierte en consultas
  * sucesivas a `recogerDePlaud`, una por cada vez que la pantalla pregunta.
  */
-export async function pedirAPlaud(sesion: CaptureSession): Promise<string> {
+export async function prepararAudioPlaud(sesion: CaptureSession): Promise<string> {
   if (!plaudEstaConfigurado()) {
     throw new ApiError(
       503,
@@ -149,18 +149,18 @@ export async function pedirAPlaud(sesion: CaptureSession): Promise<string> {
     throw new ApiError(409, "La captura no tiene audio transferido que transcribir.");
   }
 
-  // El cuerpo que espera este endpoint no está documentado. Se envía lo mínimo
-  // verificable -la referencia del audio- en lugar de rellenar campos
-  // inventados que luego habría que deshacer.
-  const solicitud = await solicitarTranscripcion({
-    file_url: await urlFirmadaDelAudio(sesion.audio_path),
-  });
+  return urlFirmadaDelAudio(sesion.audio_path);
+}
 
-  const id =
-    solicitud && typeof solicitud === "object" && "id" in solicitud
-      ? String((solicitud as { id: unknown }).id)
-      : null;
-  if (!id) {
+export async function pedirAPlaud(audioUrl: string): Promise<string> {
+  const solicitud = await solicitarTranscripcion({
+    file_url: audioUrl,
+    params: { transcribe: { language: "auto", model: "plaud-fast-whisper" },
+      diarization: { enabled: true, return_embedding: false } },
+  });
+  const dato = solicitud as { transcription_id?: unknown; data?: { task_id?: unknown }; id?: unknown } | null;
+  const id = dato?.transcription_id ?? dato?.data?.task_id ?? dato?.id;
+  if (typeof id !== "string" || !/^[\w-]{1,128}$/.test(id)) {
     throw new ApiError(
       502,
       "PLAUD aceptó la solicitud pero no devolvió un identificador reconocible. " +
@@ -187,8 +187,8 @@ export async function recogerDePlaud(id: string): Promise<ResultadoTranscripcion
       : null;
 
   if (estado !== ESTADO_COMPLETADO) {
-    if (estado && !/pending|processing|queued|running|in_progress/i.test(estado)) {
-      throw new ApiError(502, `PLAUD terminó la transcripción con estado «${estado}».`);
+    if (!estado || !/^(pending|received|started|progress|processing|queued|running|in_progress)$/i.test(estado)) {
+      throw new ApiError(502, "PLAUD indicó un fallo o un estado desconocido. Revise el trabajo existente.");
     }
     return null;
   }

@@ -7,22 +7,8 @@ import { speakerLabel, type NormalizedSegment } from "@/lib/deepgram/segments";
  * Traduce la respuesta de PLAUD al contrato interno `NormalizedSegment`, que es
  * lo que acaba en la tabla `transcript_segments`.
  *
- * ## Una advertencia que hay que leer antes de confiar en este archivo
- *
- * **PLAUD no documenta la forma de su respuesta.** La documentación confirma
- * que la transcripción viene «speaker-diarized ... in JSON» y que hay un campo
- * `status`, pero no publica ningún ejemplo: ni los nombres de los campos, ni si
- * las marcas de tiempo vienen en segundos o milisegundos, ni cómo se identifica
- * a cada hablante.
- *
- * Así que aquí hay una **suposición declarada**, no un hecho. El esquema de
- * abajo describe la forma que se espera; si la real es distinta, este módulo
- * **falla ruidosamente y dice qué recibió**, en lugar de producir segmentos
- * silenciosamente mal alineados. Un acta con los tiempos corridos o los
- * hablantes cruzados es peor que un error.
- *
- * Cuando llegue la primera respuesta real, el ajuste es de este archivo y de
- * nada más: el resto de ACTA PRO habla `NormalizedSegment`.
+ * La plantilla oficial anida los resultados en data.results. Las unidades
+ * temporales deben contrastarse con una grabación ficticia de duración conocida.
  */
 
 /** Nombres de campo esperados. Suposición, pendiente de confirmar. */
@@ -30,14 +16,17 @@ const SegmentoPlaud = z.object({
   start: z.number(),
   end: z.number(),
   text: z.string(),
+  speaker_id: z.string().optional(),
   speaker: z.union([z.number(), z.string()]).optional(),
   confidence: z.number().optional(),
 });
 
-const RespuestaPlaud = z.object({
-  status: z.string().optional(),
-  segments: z.array(SegmentoPlaud),
-});
+const lista = z.array(SegmentoPlaud);
+export const RespuestaPlaud = z.union([
+  z.object({ data: z.object({ results: lista }) }).transform(r => ({ segments: r.data.results })),
+  z.object({ data: z.object({ segments: lista }) }).transform(r => ({ segments: r.data.segments })),
+  z.object({ segments: lista }),
+]);
 
 export type SegmentoPlaud = z.infer<typeof SegmentoPlaud>;
 
@@ -98,7 +87,7 @@ export function mapearTranscripcionPlaud(respuesta: unknown): TranscripcionPlaud
     const fin = aSegundos(crudo.end, parecenMilisegundos);
     return {
       id: `plaud-${indice}`,
-      speaker: etiquetaHablante(crudo.speaker, indice),
+      speaker: etiquetaHablante(crudo.speaker_id ?? crudo.speaker, indice),
       start: inicio,
       // Un segmento que termina antes de empezar rompería el orden de la
       // transcripción; se acota en lugar de propagarlo.

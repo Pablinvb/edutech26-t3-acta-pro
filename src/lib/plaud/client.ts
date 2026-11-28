@@ -49,13 +49,33 @@ export function plaudEstaConfigurado(): boolean {
   return credencialesPlaud() !== null;
 }
 
+/**
+ * Une la base con la ruta **sin perder el camino de la base**.
+ *
+ * `new URL("/open/...", "https://host/developer/api")` devuelve
+ * `https://host/open/...`: una ruta que empieza por barra es absoluta y
+ * descarta el `/developer/api` de la base. Eso es lo que hacía este cliente, y
+ * el resultado era un 404 en todas las llamadas.
+ *
+ * El fallo no se notaba porque sin credenciales no se llamaba a nada, y el día
+ * que llegaran, cada petición habría devuelto 404 y lo primero que se habría
+ * revisado serían las credenciales —que estarían bien—. Lo encontró
+ * `scripts/plaud-diagnostico.mjs`: la misma ruta da 404 construida así y 401
+ * construida bien, y 401 es la respuesta correcta para una ruta que existe.
+ */
+export function urlDePlaud(baseUrl: string, ruta: string): URL {
+  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  return new URL(ruta.replace(/^\/+/, ""), base);
+}
+
 async function peticion(
   credenciales: CredencialesPlaud,
   ruta: string,
   init: RequestInit = {},
 ): Promise<unknown> {
-  const respuesta = await fetch(new URL(ruta, credenciales.baseUrl), {
+  const respuesta = await fetch(urlDePlaud(credenciales.baseUrl, ruta), {
     ...init,
+    redirect: "error",
     headers: {
       // Nombres de cabecera tal como los documenta PLAUD.
       "X-Client-Id": credenciales.clientId,
@@ -135,7 +155,7 @@ export async function esperarTranscripcion(
     // Un estado desconocido no se interpreta como «sigue trabajando»: si PLAUD
     // devolviera un fallo con otro nombre, esperar veinte minutos a algo que ya
     // terminó mal sería lo peor de ambos mundos.
-    if (estado && !/pending|processing|queued|running|in_progress/i.test(estado)) {
+    if (estado && !/^(pending|received|started|progress|processing|queued|running|in_progress)$/i.test(estado)) {
       throw new ApiError(502, `PLAUD terminó la transcripción con estado «${estado}».`);
     }
 

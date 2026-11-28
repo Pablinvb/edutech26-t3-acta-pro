@@ -23,11 +23,17 @@ import {
   cancelarSesion,
   listarEventos,
   obtenerSesion,
+  cerrarSinEvento,
+  confirmarProveedor,
   MINUTOS_GRABANDO,
+  MINUTOS_SIN_LATIDO,
   recuperarInterrumpidas,
+  registrarLatido,
+  reservarProveedor,
   sesionActiva,
   type CaptureSession,
 } from "@/lib/capture/repository";
+import { POST as enviarLatido } from "@/app/api/capture/sessions/[id]/heartbeat/route";
 import { resetEnvCache } from "@/lib/env";
 import type { Session } from "@/lib/session";
 
@@ -69,6 +75,8 @@ describe("captura con dispositivo externo contra la pila local", () => {
   const otros = fixtureIds();
   let actor: string;
   let otroActor: string;
+  let tokenTitular: string;
+  let tokenAjeno: string;
   let repo: SupabaseRepository;
   let sesionDocente: Session;
 
@@ -82,6 +90,7 @@ describe("captura con dispositivo externo contra la pila local", () => {
 
     const auth = await signedInClient(ids.email);
     actor = auth.userId;
+    tokenTitular = (await auth.client.auth.getSession()).data.session!.access_token;
     const admin = adminClient();
     repo = new SupabaseRepository(auth.client, admin);
     await createApprovedMeeting(admin, ids, actor);
@@ -90,6 +99,7 @@ describe("captura con dispositivo externo contra la pila local", () => {
     // dando por bueno que las políticas están bien escritas.
     const otroAuth = await signedInClient(otros.email);
     otroActor = otroAuth.userId;
+    tokenAjeno = (await otroAuth.client.auth.getSession()).data.session!.access_token;
     await createApprovedMeeting(admin, otros, otroActor);
 
     const profile = await repo.getProfile(actor);
@@ -146,6 +156,26 @@ describe("captura con dispositivo externo contra la pila local", () => {
     sqlScalar(
       "ALTER TABLE public.capture_sessions DISABLE TRIGGER protect_capture_state_trigger; " +
         `UPDATE public.capture_sessions SET updated_at = now() - interval '${horas} hours' WHERE id = '${sessionId}'; ` +
+        "ALTER TABLE public.capture_sessions ENABLE TRIGGER protect_capture_state_trigger; " +
+        "SELECT 1",
+    );
+  }
+
+  /** Igual que `envejecer`, pero sobre la marca del latido. */
+  function envejecerLatido(sessionId: string, minutos: number) {
+    sqlScalar(
+      "ALTER TABLE public.capture_sessions DISABLE TRIGGER protect_capture_state_trigger; " +
+        `UPDATE public.capture_sessions SET last_seen_at = now() - interval '${minutos} minutes' WHERE id = '${sessionId}'; ` +
+        "ALTER TABLE public.capture_sessions ENABLE TRIGGER protect_capture_state_trigger; " +
+        "SELECT 1",
+    );
+  }
+
+  /** Y sobre la fecha de creación, para comprobar el tope duro. */
+  function envejecerCreacion(sessionId: string, horas: number) {
+    sqlScalar(
+      "ALTER TABLE public.capture_sessions DISABLE TRIGGER protect_capture_state_trigger; " +
+        `UPDATE public.capture_sessions SET created_at = now() - interval '${horas} hours' WHERE id = '${sessionId}'; ` +
         "ALTER TABLE public.capture_sessions ENABLE TRIGGER protect_capture_state_trigger; " +
         "SELECT 1",
     );
@@ -455,11 +485,179 @@ describe("captura con dispositivo externo contra la pila local", () => {
     expect(barrido.cerradas).not.toContain(grabando.id);
     expect((await obtenerSesion(grabando.id))?.state).toBe("recording");
 
-    // Y pasado el umbral largo sí se cierra: lo anterior no pasa por no barrer
-    // nunca lo que está grabando.
     envejecer(grabando.id, MINUTOS_GRABANDO / 60 + 1);
     const segundo = await recuperarInterrumpidas(ids.institution, 15);
-    expect(segundo.cerradas).toContain(grabando.id);
-    expect((await obtenerSesion(grabando.id))?.state).toBe("failed");
+    expect(segundo.grabacionesPorRevisar).toContain(grabando.id);
+    expect((await obtenerSesion(grabando.id))?.state).toBe("recording");
+  });
+
+  describe("distinguir una captura viva de una abandonada", () => {
+    /** Lleva una sesión hasta `recording` y devuelve la fila. */
+    async function grabando(clave: string) {
+      const { sesion } = await abrirSesion({
+        meetingId: ids.meeting,
+        institutionId: ids.institution,
+        actorId: actor,
+        source: "plaud",
+        idempotencyKey: clave,
+      });
+      const conectando = await cambiarSinEvento(sesion, "connecting");
+      const conectada = await cambiarSinEvento(conectando, "connected");
+      return avanzar(conectada, "recording.started");
+    }
+
+    it("autentica el Bearer nativo y rechaza al docente de otra institución", async () => {
+      const sesion = await grabando(`nativa-${randomUUID()}`);
+      const enviar = (token: string) => enviarLatido(new Request("http://localhost", {
+        method: "POST", headers: { Authorization: `Bearer ${token}` },
+      }), { params: Promise.resolve({ id: sesion.id }) });
+      expect((await enviar("invalido")).status).toBe(401);
+      expect((await enviar(tokenAjeno)).status).toBe(404);
+      expect((await obtenerSesion(sesion.id))?.last_seen_at).toBeNull();
+      expect((await enviar(tokenTitular)).status).toBe(200);
+      expect((await obtenerSesion(sesion.id))?.last_seen_at).not.toBeNull();
+    });
+
+    it("el latido no cambia el estado, solo dice que sigue viva", async () => {
+      const sesion = await grabando(`latido-${randomUUID()}`);
+      expect(sesion.last_seen_at).toBeNull();
+
+      const latida = await registrarLatido(sesion);
+
+      // Si un latido pudiera mover la sesión, dejaría de ser una señal y
+      // pasaría a ser otra forma de escribir: el barrido volvería a no poder
+      // distinguir una captura viva de una abandonada.
+      expect(latida.state).toBe("recording");
+      expect(latida.last_seen_at).not.toBeNull();
+    });
+
+    it("una desconexión de veinte minutos permite retomar la grabación", async () => {
+      const sesion = await grabando(`detectada-${randomUUID()}`);
+      const latida = await registrarLatido(sesion);
+
+      // Tres horas de grabación con latido reciente: sigue viva.
+      envejecer(latida.id, 3);
+      await registrarLatido((await obtenerSesion(latida.id))!);
+      expect((await recuperarInterrumpidas(ids.institution)).cerradas).not.toContain(latida.id);
+
+      envejecerLatido(latida.id, MINUTOS_SIN_LATIDO + 5);
+      const barrido = await recuperarInterrumpidas(ids.institution);
+      expect(barrido.cerradas).not.toContain(latida.id);
+      expect((await registrarLatido(latida)).state).toBe("recording");
+    });
+
+    it("una captura antigua con actividad reciente sigue abierta", async () => {
+      const sesion = await grabando(`tope-${randomUUID()}`);
+      const latida = await registrarLatido(sesion);
+
+      envejecerCreacion(latida.id, 11);
+      expect((await recuperarInterrumpidas(ids.institution)).cerradas).not.toContain(latida.id);
+    });
+
+    it("el barrido pierde la carrera si la captura volvió a latir", async () => {
+      const antigua = await grabando(`carrera-${randomUUID()}`);
+      await registrarLatido(antigua);
+      await expect(cerrarSinEvento(antigua, "Sin actividad")).rejects.toThrow();
+    });
+
+    it("un latido sobre una captura terminada no la reabre", async () => {
+      const sesion = await grabando(`terminada-${randomUUID()}`);
+      const cerrada = await cerrarSinEvento(sesion, "Prueba del latido.");
+
+      await expect(registrarLatido(cerrada)).rejects.toThrow(/ya terminó/);
+    });
+  });
+
+  describe("un cargo no se duplica si se pierde la respuesta", () => {
+    /** Deja una sesión lista para pedir transcripción. */
+    async function listaParaTranscribir(clave: string) {
+      const { sesion } = await abrirSesion({
+        meetingId: ids.meeting,
+        institutionId: ids.institution,
+        actorId: actor,
+        source: "archivo",
+        idempotencyKey: clave,
+      });
+      const detenida = await hastaTransferir(sesion);
+      const destino = await prepararDestino(detenida);
+      const bytes = audioFicticio();
+      await adminClient()
+        .storage.from(BUCKET_AUDIO)
+        .uploadToSignedUrl(destino.path, destino.token, bytes, { contentType: "audio/wav" });
+      return confirmarTransferencia(
+        detenida,
+        bytes.byteLength,
+        createHash("sha256").update(bytes).digest("hex"),
+      );
+    }
+
+    it("la reserva deja la sesión como «pedida sin confirmar»", async () => {
+      const sesion = await listaParaTranscribir(`reserva-${randomUUID()}`);
+      const reservada = await reservarProveedor(sesion, "simulado");
+
+      // Este estado significa «puede haber un cargo y no lo sabemos». Antes no
+      // existía: si la respuesta del proveedor se perdía, la sesión quedaba sin
+      // proveedor y un reintento volvía a pedir, con dos trabajos y dos cargos
+      // por el mismo audio.
+      expect(reservada.provider).toBe("simulado");
+      expect(reservada.provider_confirmed).toBe(false);
+
+      const confirmada = await confirmarProveedor(reservada, "ref-123");
+      expect(confirmada.provider_confirmed).toBe(true);
+      expect(confirmada.provider_transcription_id).toBe("ref-123");
+      const auditoria = await adminClient().from("audit_logs").select("action")
+        .contains("metadata_json", { session_id: sesion.id }).order("created_at");
+      expect(auditoria.error).toBeNull();
+      expect(auditoria.data?.map(fila => fila.action)).toEqual(
+        expect.arrayContaining(["capture.provider_reserved", "capture.provider_confirmed"]),
+      );
+    });
+
+    it("dos reservas simultáneas: solo una pasa", async () => {
+      const sesion = await listaParaTranscribir(`concurrente-${randomUUID()}`);
+
+      const resultados = await Promise.allSettled([
+        reservarProveedor(sesion, "simulado"),
+        reservarProveedor(sesion, "simulado"),
+      ]);
+
+      // Es el caso del doble clic, y lo resuelve la base con un UPDATE
+      // condicional, no la aplicación comprobando antes: entre comprobar y
+      // escribir cabe la otra petición.
+      expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(resultados.filter((r) => r.status === "rejected")).toHaveLength(1);
+    });
+
+    it("la base impide cambiar el proveedor de una captura ya reservada", async () => {
+      const sesion = await listaParaTranscribir(`cambiar-${randomUUID()}`);
+      await reservarProveedor(sesion, "simulado");
+
+      // Se intenta con el rol de servicio, saltándose la aplicación: lo que se
+      // mide es el disparador. Cambiar el proveedor a mitad sería pedir a uno y
+      // cobrar a otro, y es la forma de pagar dos veces esquivando la reserva.
+      const cambio = await adminClient()
+        .from("capture_sessions")
+        .update({ provider: "deepgram" })
+        .eq("id", sesion.id);
+
+      expect(cambio.error).not.toBeNull();
+      expect(cambio.error?.message).toMatch(/no se puede cambiar/);
+    });
+
+    it("la base impide desconfirmar una solicitud confirmada", async () => {
+      const sesion = await listaParaTranscribir(`desconfirmar-${randomUUID()}`);
+      const reservada = await reservarProveedor(sesion, "simulado");
+      await confirmarProveedor(reservada, null);
+
+      // Si se pudiera desconfirmar, un cliente volvería a pedir -y a pagar- una
+      // transcripción ya solicitada.
+      const vuelta = await adminClient()
+        .from("capture_sessions")
+        .update({ provider_confirmed: false })
+        .eq("id", sesion.id);
+
+      expect(vuelta.error).not.toBeNull();
+      expect(vuelta.error?.message).toMatch(/desconfirmar/);
+    });
   });
 });

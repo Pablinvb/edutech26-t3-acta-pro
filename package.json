@@ -26,7 +26,8 @@
     "test:e2e:local": "playwright test --config playwright.local.config.ts",
     "test:e2e:local:real": "node scripts/allow-paid-tests.mjs playwright test --config playwright.local.config.ts",
     "test:paid": "npm run test:smoke && npm run test:e2e:local:real",
-    "test:free": "npm run test && npm run test:integration && npm run test:e2e && npm run test:e2e:local"
+    "test:free": "npm run test && npm run test:integration && npm run test:e2e && npm run test:e2e:local",
+    "plaud:diagnostico": "node scripts/plaud-diagnostico.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",

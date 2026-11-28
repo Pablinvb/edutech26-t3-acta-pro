@@ -12,7 +12,7 @@ import Foundation
 /// Next y se olvida de esta, la prueba falla en el repositorio en lugar de
 /// fallar en una reunión.
 ///
-/// **No compilado.** Ver `connect/README.md`, punto 1.
+/// La biblioteca y su contrato se compilan en el workflow Connect iOS.
 struct ActaProClient {
     let baseURL: URL
     /// Sesión de la persona que inició sesión en ACTA PRO. Misma identidad que
@@ -28,6 +28,7 @@ struct ActaProClient {
         static let sesiones = "/api/capture/sessions"
         static func sesion(_ id: String) -> String { "/api/capture/sessions/\(id)" }
         static func dispositivo(_ id: String) -> String { "/api/capture/sessions/\(id)/device" }
+        static func latido(_ id: String) -> String { "/api/capture/sessions/\(id)/heartbeat" }
         static func grabacion(_ id: String) -> String { "/api/capture/sessions/\(id)/recording" }
         static func audio(_ id: String) -> String { "/api/capture/sessions/\(id)/audio" }
         static func transcripcion(_ id: String) -> String { "/api/capture/sessions/\(id)/transcription" }
@@ -57,6 +58,14 @@ struct ActaProClient {
         /// `false` cuando la clave de idempotencia ya existía: el reintento
         /// llegó tarde y esta es la sesión que ya se había abierto.
         let creada: Bool?
+    }
+
+    struct RespuestaDeLatido: Codable {
+        let siguienteEnSegundos: Int
+
+        enum CodingKeys: String, CodingKey {
+            case siguienteEnSegundos
+        }
     }
 
     struct DestinoDeAudio: Codable {
@@ -103,6 +112,28 @@ struct ActaProClient {
     /// como llega, sin reinterpretarlo.
     func vincular(sesion id: String, prefijoSerie: String) async throws -> RespuestaSesion {
         try await enviar(Ruta.dispositivo(id), metodo: "POST", cuerpo: ["prefijoSerie": prefijoSerie])
+    }
+
+    /// Envía actividad y devuelve el intervalo sugerido para el siguiente latido.
+    func latir(sesion id: String) async throws -> RespuestaDeLatido {
+        try await enviar(Ruta.latido(id), metodo: "POST", cuerpo: [:])
+    }
+
+    /// La tarea propietaria cancela este bucle cuando termina la captura.
+    func mantenerLatido(sesion id: String) async throws {
+        while !Task.isCancelled {
+            let espera: Int
+            do {
+                let respuesta = try await latir(sesion: id)
+                espera = min(900, max(60, respuesta.siguienteEnSegundos))
+            } catch is URLError {
+                try Task.checkCancellation()
+                espera = 60
+            } catch ErrorDeCaptura.rechazado(let estado, _) where estado == 429 || estado >= 500 {
+                espera = 60
+            }
+            try await Task.sleep(nanoseconds: UInt64(espera) * 1_000_000_000)
+        }
     }
 
     func iniciarGrabacion(sesion id: String) async throws -> RespuestaSesion {

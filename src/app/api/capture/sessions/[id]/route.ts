@@ -17,9 +17,9 @@ export const runtime = "nodejs";
  * de la transcripción: para eso están los segmentos de la reunión, que tienen
  * sus propias reglas de acceso.
  */
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesion(session, id);
     const eventos = await listarEventos(sesion.id);
@@ -46,9 +46,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 }
 
 /** Cancela la captura y libera la reunión para poder abrir otra. */
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesionDeDocente(session, id);
     const cancelada = await cancelarSesion(sesion);

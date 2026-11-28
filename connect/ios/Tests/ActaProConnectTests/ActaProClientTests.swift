@@ -20,6 +20,12 @@ final class ActaProClientTests: XCTestCase {
 
     // MARK: - Rutas
 
+    func testLatido() throws {
+        XCTAssertEqual(ActaProClient.Ruta.latido(identificador), "/api/capture/sessions/\(identificador)/heartbeat")
+        let json = Data(#"{"siguienteEnSegundos":300}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(ActaProClient.RespuestaDeLatido.self, from: json).siguienteEnSegundos, 300)
+    }
+
     func testLasRutasSonLasDelServidor() {
         XCTAssertEqual(ActaProClient.Ruta.sesiones, "/api/capture/sessions")
         XCTAssertEqual(

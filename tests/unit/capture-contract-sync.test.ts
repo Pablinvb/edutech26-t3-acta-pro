@@ -93,10 +93,12 @@ describe("el contrato documentado y las rutas reales", () => {
     expect(documentadas).toEqual(reales);
   });
 
-  it("son doce, y el número no se afirma a mano en ningún sitio sin comprobarlo", () => {
+  it("son trece, y el número no se afirma a mano en ningún sitio sin comprobarlo", () => {
     // El recuento concreto, por si alguien vuelve a escribirlo en prosa: son
-    // doce manejadores sobre ocho archivos de ruta.
-    expect(operacionesReales()).toHaveLength(12);
+    // trece manejadores sobre nueve archivos de ruta. Eran doce antes de que el
+    // latido existiera, y en el informe de una fase anterior escribí "once",
+    // que estaba mal. De ahí esta prueba.
+    expect(operacionesReales()).toHaveLength(13);
   });
 
   it("cada manejador comprueba el acceso antes de actuar", () => {

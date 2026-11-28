@@ -39,6 +39,17 @@ export interface CaptureSession {
   provider: "plaud" | "deepgram" | "simulado" | null;
   provider_transcription_id: string | null;
   failure_reason: string | null;
+  /**
+   * Ultima vez que la aplicacion de captura dijo que seguia viva.
+   *
+   * `null` significa **nunca lo dijo**, no "hace mucho". La diferencia
+   * importa: una sesion que no informa conserva el umbral generoso, porque
+   * el grabador del navegador no informa y ACTA PRO Connect todavia no
+   * existe.
+   */
+  last_seen_at: string | null;
+  /** `false` con `provider` puesto = se pidio y no se sabe si salio bien. */
+  provider_confirmed: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -54,7 +65,8 @@ export interface CaptureEvent {
 
 const CAMPOS =
   "id,meeting_id,institution_id,actor_id,source,state,device_model,idempotency_key," +
-  "audio_path,audio_sha256,provider,provider_transcription_id,failure_reason,created_at,updated_at";
+  "audio_path,audio_sha256,provider,provider_transcription_id,failure_reason," +
+  "last_seen_at,provider_confirmed,created_at,updated_at";
 
 /** El bucket privado que ya usa la recuperación de audio. No se crea otro. */
 export const BUCKET_AUDIO = "acta-audio-recovery";
@@ -147,7 +159,13 @@ export async function sesionActiva(meetingId: string): Promise<CaptureSession | 
 type Campos = Partial<
   Pick<
     CaptureSession,
-    "device_model" | "audio_path" | "audio_sha256" | "provider" | "provider_transcription_id" | "failure_reason"
+    | "device_model"
+    | "audio_path"
+    | "audio_sha256"
+    | "provider"
+    | "provider_transcription_id"
+    | "provider_confirmed"
+    | "failure_reason"
   >
 >;
 
@@ -274,6 +292,7 @@ export async function cambiarSinEvento(
     .eq("id", sesion.id)
     // Igual que en `avanzar`: sin esto, dos peticiones simultáneas aplicarían
     // el cambio dos veces partiendo de un estado que ya cambió.
+    .eq("updated_at", sesion.updated_at)
     .eq("state", sesion.state)
     .select(CAMPOS)
     .maybeSingle();
@@ -309,70 +328,134 @@ export async function listarEventos(sessionId: string): Promise<CaptureEvent[]> 
   return (data ?? []) as unknown as CaptureEvent[];
 }
 
-/**
- * Minutos de inactividad tras los cuales una captura **que está grabando** se
- * considera abandonada.
- *
- * ## El fallo que esto arregla
- *
- * `updated_at` lo reescribe el disparador en **todo** UPDATE, y durante una
- * grabación no hay ningún UPDATE: la sesión entra en `recording` y no vuelve a
- * tocarse hasta que alguien la detiene. Así que su `updated_at` se queda clavado
- * en el instante en que empezó a grabar.
- *
- * Con un umbral único de noventa minutos, el barrido habría cerrado como
- * «abandonada» **una grabación de dos horas que seguía en curso**, y habría
- * tirado la reunión entera. No es hipotético: la documentación de PLAUD declara
- * cinco horas de grabación máxima por archivo, de modo que el caso cabe dentro
- * de lo que el aparato admite.
- *
- * Ocho horas deja margen sobre esas cinco. Pasado eso, lo más probable es que la
- * aplicación móvil se cerró y nadie va a detener nada.
- *
- * La alternativa habría sido un latido que fuera tocando la fila cada pocos
- * minutos. Se descartó: añade escrituras constantes y una vía nueva por la que
- * un cliente podría mantener viva una sesión indefinidamente, y lo que resuelve
- * lo resuelve igual un umbral honesto.
- */
 export const MINUTOS_GRABANDO = 8 * 60;
-
-/** Para el resto de estados. Una reunión escolar con su transferencia cabe. */
 export const MINUTOS_POR_DEFECTO = 90;
+export const MINUTOS_SIN_LATIDO = 15;
 
-/**
- * Sesiones que se quedaron a medias.
- *
- * Una captura abandonada bloquea su reunión, porque el índice único no deja
- * abrir otra mientras esta no termine. Esa consecuencia es deliberada —evita
- * pagar dos transcripciones del mismo audio— pero necesita quien la resuelva,
- * y esto es ese quien.
- *
- * El umbral depende del estado, por lo explicado en `MINUTOS_GRABANDO`.
- */
 export async function sesionesInterrumpidas(
   institutionId: string,
   minutos = MINUTOS_POR_DEFECTO,
   minutosGrabando = MINUTOS_GRABANDO,
+  minutosSinLatido = MINUTOS_SIN_LATIDO,
 ): Promise<CaptureSession[]> {
   const limite = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const ciegoGrabando = limite(Math.max(minutos, minutosGrabando));
+  const ciegoResto = limite(minutos);
+
+  const candidatas = () => db().from("capture_sessions").select(CAMPOS)
+    .eq("institution_id", institutionId)
+    .order("updated_at", { ascending: true }).limit(50);
+  const inactivas = [
+    `and(last_seen_at.not.is.null,updated_at.lt.${limite(minutosSinLatido)})`,
+    `and(last_seen_at.is.null,updated_at.lt.${ciegoResto})`,
+  ].join(",");
+  // Las filas que requieren revisión pueden seguir abiertas durante días.
+  // Un lote separado evita que oculten las siguientes sesiones que sí se pueden cerrar.
+  const lotes = await Promise.all([
+    candidatas().in("state", ["disconnected", "connecting", "connected", "transferring"]).or(inactivas),
+    candidatas().eq("state", "transcribing").or(inactivas),
+    candidatas().eq("state", "recording").lt("updated_at", ciegoGrabando),
+  ]);
+  if (lotes.some(lote => lote.error)) throw new ApiError(503, "No se pudieron consultar las capturas interrumpidas.");
+  return lotes.flatMap(lote => lote.data ?? []) as unknown as CaptureSession[];
+}
+
+/**
+ * Reserva el proveedor **antes** de llamarlo.
+ *
+ * ## El agujero que esto cierra
+ *
+ * La version anterior llamaba al proveedor y despues anotaba que lo habia
+ * llamado. Si el proveedor acepta el trabajo y la respuesta se pierde -se cae
+ * la red, se agota el plazo de la funcion, se cierra el navegador-, la sesion
+ * se queda sin `provider` y un reintento vuelve a pedir: **dos trabajos y dos
+ * cargos por el mismo audio**.
+ *
+ * Reservar primero invierte el riesgo, y hacia el lado correcto. El peor caso
+ * pasa a ser una sesion reservada y sin confirmar, que significa "puede haber
+ * un cargo hecho y no lo sabemos". Eso se puede mirar; un cobro doble, no se
+ * puede deshacer.
+ *
+ * La reserva es condicional: si otra peticion llego primero, este UPDATE no
+ * encuentra fila y se sabe que no hay que llamar. Es lo que sostiene el caso de
+ * dos clics simultaneos.
+ */
+export async function reservarProveedor(
+  sesion: CaptureSession,
+  proveedor: "plaud" | "deepgram" | "simulado",
+): Promise<CaptureSession> {
   const { data, error } = await db()
     .from("capture_sessions")
+    .update({ provider: proveedor, provider_confirmed: false })
+    .eq("id", sesion.id)
+    .eq("state", "transcribing")
+    // Solo si nadie lo reservo antes. El disparador ademas impide cambiarlo
+    // una vez puesto, de modo que esto no depende solo de la aplicacion.
+    .is("provider", null)
     .select(CAMPOS)
-    // El filtro por institución es obligatorio y no tiene valor por omisión a
-    // propósito. Esto corre con el rol de servicio, que no tiene RLS encima:
-    // si el filtro se olvidara, un barrido pedido por un centro cerraría las
-    // capturas de todos los demás.
-    .eq("institution_id", institutionId)
-    .not("state", "in", "(completed,failed)")
-    // Dos umbrales en una sola consulta: el largo solo para `recording`.
-    .or(
-      `and(state.eq.recording,updated_at.lt.${limite(Math.max(minutos, minutosGrabando))}),` +
-        `and(state.neq.recording,updated_at.lt.${limite(minutos)})`,
-    )
-    .order("updated_at", { ascending: true })
-    .limit(50);
-  if (error) throw new ApiError(503, "No se pudieron consultar las capturas interrumpidas.");
-  return (data ?? []) as unknown as CaptureSession[];
+    .maybeSingle();
+
+  if (error) throw new ApiError(503, "No se pudo reservar el proveedor de transcripcion.");
+  if (!data) {
+    throw new ApiError(
+      409,
+      "Otra solicitud reservo ya el proveedor para esta captura. Consulte el progreso en lugar de volver a pedirla.",
+    );
+  }
+  return data as unknown as CaptureSession;
+}
+
+/**
+ * Confirma que la llamada al proveedor salio bien.
+ *
+ * Mientras no se confirme, la sesion dice "lo pedi y no se si llego", que es la
+ * verdad. Confirmarla es lo que permite distinguir despues un cargo seguro de
+ * uno dudoso.
+ */
+export async function confirmarProveedor(
+  sesion: CaptureSession,
+  referencia: string | null,
+): Promise<CaptureSession> {
+  const { data, error } = await db()
+    .from("capture_sessions")
+    .update({ provider_confirmed: true, provider_transcription_id: referencia })
+    .eq("state", "transcribing")
+    .eq("provider_confirmed", false)
+    .eq("id", sesion.id)
+    .select(CAMPOS)
+    .maybeSingle();
+
+  if (error || !data) throw new ApiError(503, "No se pudo confirmar la solicitud al proveedor.");
+  return data as unknown as CaptureSession;
+}
+
+/**
+ * Registra que la aplicación de captura sigue viva.
+ *
+ * No cambia el estado y no puede cambiarlo: un latido es «sigo aquí», no «he
+ * avanzado». Si un cliente pudiera mover la sesión con un latido, el latido
+ * dejaría de ser una señal y pasaría a ser otra forma de escribir.
+ *
+ * Se niega en los estados terminales: latir sobre una captura terminada no
+ * significa nada y, si lo aceptara, la mantendría apareciendo como activa.
+ */
+export async function registrarLatido(sesion: CaptureSession): Promise<CaptureSession> {
+  if (sesion.state === "completed" || sesion.state === "failed") {
+    throw new ApiError(409, "La captura ya terminó: un latido no la reabre.");
+  }
+
+  const { data, error } = await db()
+    .from("capture_sessions")
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq("id", sesion.id)
+    // El estado tiene que seguir siendo el mismo que se leyó. Si cambió
+    // mientras llegaba el latido, este llega tarde y no se aplica.
+    .eq("state", sesion.state)
+    .select(CAMPOS)
+    .maybeSingle();
+
+  if (error || !data) throw new ApiError(409, "El latido llegó tarde: la captura cambió de estado.");
+  return data as unknown as CaptureSession;
 }
 
 /**
@@ -389,12 +472,18 @@ export async function recuperarInterrumpidas(
   revisadas: number;
   cerradas: string[];
   conCoste: string[];
+  grabacionesPorRevisar: string[];
 }> {
   const sesiones = await sesionesInterrumpidas(institutionId, minutos, minutosGrabando);
   const cerradas: string[] = [];
   const conCoste: string[] = [];
 
+  const grabacionesPorRevisar: string[] = [];
   for (const sesion of sesiones) {
+    if (sesion.state === "recording") {
+      grabacionesPorRevisar.push(sesion.id);
+      continue;
+    }
     // `transcribing` significa que ya se pidió la transcripción, y eso cuesta
     // dinero. Cerrarla aquí perdería el resultado de algo ya pagado, así que se
     // enumera para que alguien la mire, no se tira.
@@ -413,5 +502,5 @@ export async function recuperarInterrumpidas(
     }
   }
 
-  return { revisadas: sesiones.length, cerradas, conCoste };
+  return { revisadas: sesiones.length, cerradas, conCoste, grabacionesPorRevisar };
 }

@@ -29,9 +29,9 @@ const confirmacion = z.object({
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
 });
 
-export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesionDeDocente(session, id);
 
@@ -45,7 +45,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireApiSession();
+    const session = await requireApiSession(request);
     const { id } = await context.params;
     const sesion = await cargarSesionDeDocente(session, id);
     const datos = await readJson(request, confirmacion);
