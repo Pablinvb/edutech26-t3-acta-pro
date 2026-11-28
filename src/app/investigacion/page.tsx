@@ -83,6 +83,7 @@ export default function InvestigacionPage() {
         </a>
         <nav aria-label="Navegación de investigación" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted">
           <a className="hover:text-brand-300" href="#investigacion">Investigación</a>
+          <a className="hover:text-brand-300" href="#publico-objetivo">Público objetivo</a>
           <a className="hover:text-brand-300" href="#flujos">Flujos</a>
           <a className="hover:text-brand-300" href="#validacion">Validación</a>
           <a className="hover:text-brand-300" href="#fuentes">Fuentes</a>
@@ -120,6 +121,28 @@ export default function InvestigacionPage() {
           <h2 className="mb-2 text-xl font-bold">Privacidad desde el inicio</h2>
           <p className="text-sm leading-6 text-ink-muted">La grabación exige autorización y el tratamiento de datos requiere revisión institucional y jurídica.</p>
         </article>
+      </section>
+
+      <section id="publico-objetivo" className="mb-16 scroll-mt-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-azure-300">Diseño centrado en las personas</p>
+        <h2 className="mt-2 text-3xl font-bold text-ink">¿Para quién es Acta Pro?</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-ink-muted">Nuestro público principal son docentes y tutores de instituciones escolares, inicialmente con enfoque en Ecuador, que gestionan reuniones de seguimiento académico y convivencial con familias.</p>
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["Usuario principal", "Docentes y tutores", "Agendar reuniones, concentrarse en el diálogo, revisar actas y dar seguimiento a compromisos."],
+            ["Usuario complementario", "Padres y representantes", "Solicitar citas mediante los canales previstos, participar en reuniones y conocer los acuerdos."],
+            ["Decisores institucionales", "Directivos y coordinadores", "Necesitan procesos organizados y evidencia trazable con permisos adecuados. No se afirma que exista un panel específico en el MVP."],
+            ["Cliente objetivo", "Instituciones educativas", "Potenciales contratantes de la suscripción para estandarizar la gestión documental."],
+            ["Beneficiario indirecto", "Estudiantes", "Reciben acompañamiento y seguimiento de acuerdos; no utilizan directamente el MVP."],
+          ].map(([rol, nombre, necesidad]) => (
+            <article key={nombre} className="rounded-2xl border border-line bg-surface p-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-azure-300">{rol}</p>
+              <h3 className="mt-2 text-xl font-bold text-ink">{nombre}</h3>
+              <p className="mt-3 text-sm leading-6 text-ink-muted">{necesidad}</p>
+            </article>
+          ))}
+        </div>
+        <p className="mt-5 text-sm leading-6 text-ink-muted"><strong className="text-ink">Segmento inicial propuesto:</strong> centros escolares con reuniones periódicas y documentación manual o dispersa. Esta segmentación debe validarse mediante entrevistas y pilotos; no representa resultados de una encuesta ya realizada.</p>
       </section>
 
       <section id="flujos" className="mb-16 scroll-mt-8">
