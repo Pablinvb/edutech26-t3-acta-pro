@@ -4,7 +4,7 @@ import { transcribePrerecorded } from "@/lib/deepgram/prerecorded";
 import type { NormalizedSegment } from "@/lib/deepgram/segments";
 import { DEMO_TRANSCRIPT, DEMO_TRANSCRIPT_DURATION_SECONDS } from "@/lib/demo/seed-data";
 import { getEnv, isDeepgramConfigured } from "@/lib/env";
-import { entornoSinDatosReales, exigirEntornoSinDatosReales } from "@/lib/testing/guards";
+import { baseDeDatosLocal, entornoSinDatosReales, exigirEntornoSinDatosReales } from "@/lib/testing/guards";
 import {
   consultarTranscripcion,
   ESTADO_COMPLETADO,
@@ -113,16 +113,23 @@ export async function transcribirAhora(
     throw new ApiError(409, "La captura no tiene audio transferido que transcribir.");
   }
 
-  const resultado = await transcribePrerecorded(
-    { url: await urlFirmadaDelAudio(sesion.audio_path) },
-    "application/json",
-  );
+  // Deepgram no puede descargar una URL firmada que apunta al localhost del docente.
+  const resultado = await transcribirAudioGuardado(sesion.audio_path);
   return {
     segments: resultado.segments,
     duration: resultado.duration,
     simulado: false,
     referenciaProveedor: null,
   };
+}
+
+async function transcribirAudioGuardado(path: string) {
+  if (!baseDeDatosLocal()) {
+    return transcribePrerecorded({ url: await urlFirmadaDelAudio(path) }, "application/json");
+  }
+  const { data, error } = await createSupabaseAdminClient().storage.from(BUCKET_AUDIO).download(path);
+  if (error || !data?.size) throw new ApiError(503, "No se pudo recuperar el audio local.");
+  return transcribePrerecorded(await data.arrayBuffer(), data.type || "application/octet-stream");
 }
 
 /**

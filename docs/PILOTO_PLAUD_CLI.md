@@ -16,7 +16,6 @@ Este puente no usa PLAUD Embedded, no controla Bluetooth, no inicia la grabació
 npm install -g @plaud-ai/cli
 plaud login
 plaud files
-plaud audio ID_DE_GRABACION
 ```
 
 No copies el enlace temporal de audio en chats, logs ni tickets. El comando de importación lo captura automáticamente y nunca debe imprimirlo.
@@ -37,10 +36,16 @@ Como alternativa a usuario y contraseña, admite `ACTA_PRO_ACCESS_TOKEN` de una 
 Ejecuta después, con datos autorizados:
 
 ```powershell
-npm run plaud:import:cli -- --meeting UUID_REUNION --file ID_GRABACION --seconds 60 --transcribe
+npm run plaud:import:cli -- --meeting UUID_REUNION --file ID_GRABACION --seconds DURACION_REAL
 ```
 
-`--seconds` debe ser la duración real, no un valor inventado. El comando consulta al PLAUD CLI, descarga el audio con su URL temporal, calcula SHA-256, abre una captura con fuente `archivo`, registra inicio y fin, carga el audio en Supabase Storage mediante URL firmada, confirma la transferencia y solicita transcripción Deepgram. Después se continúa en **Identificación de hablantes → Generación del acta → Revisión → PDF**.
+`--seconds` admite decimales. Mida el archivo, pues el listado del CLI muestra segundos redondeados. El comando calcula el SHA-256, abre una captura con fuente `archivo`, registra su duración y confirma la transferencia a Storage privado. Guarde el identificador de sesión que imprime. Tras obtener autorización expresa para el gasto, ejecute:
+
+```powershell
+npm run plaud:import:cli -- --meeting UUID_REUNION --file ID_GRABACION --seconds DURACION_REAL --session UUID_SESION --transcribe
+```
+
+La segunda llamada verifica la asociación de la captura con el archivo y la reunión antes de solicitar Deepgram. Reutiliza el audio guardado. Con Supabase local, el servidor envía los bytes al proveedor porque una URL de loopback solo es accesible desde el equipo. Mantenga las credenciales de la instancia local en el entorno del proceso si `.env.local` apunta a otro proyecto.
 
 ## Límites y seguridad
 

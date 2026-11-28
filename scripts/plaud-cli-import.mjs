@@ -8,10 +8,29 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
+import { existsSync } from "node:fs";
 
 const ejecutar = promisify(execFile);
 const LIMITE_BYTES = 45 * 1024 * 1024;
+
+async function obtenerEnlace(id) {
+  // npm instala un .cmd en Windows, que execFile no puede ejecutar directamente.
+  let programa = "plaud";
+  const argumentos = ["audio", id];
+  if (process.platform === "win32") {
+    const bin = (process.env.PATH ?? "").split(delimiter)
+      .filter(Boolean)
+      .map(dir => join(dir, "node_modules", "@plaud-ai", "cli", "dist", "index.js"))
+      .find(path => existsSync(path));
+    obligatorio(bin, "Instale @plaud-ai/cli y agregue el directorio global de npm al PATH.");
+    programa = process.execPath;
+    argumentos.unshift(bin);
+  }
+  const salida = await ejecutar(programa, argumentos, { timeout: 30000, maxBuffer: 500000 })
+    .catch(() => { throw new Error("El CLI de PLAUD no pudo recuperar el enlace. Compruebe la sesión."); });
+  return enlaceDePlaud(salida.stdout);
+}
 
 export function enlaceDePlaud(salida) {
   // El comando oficial devuelve una URL temporal. Nunca se muestra el token.
@@ -94,7 +113,7 @@ async function autenticar() {
 export async function importar(argv) {
   const args = parametros(argv);
   if (args.help) {
-    console.log("Uso: npm run plaud:import:cli -- --meeting <UUID> --file <ID_PLAUD> --seconds <duracion> --transcribe");
+    console.log("Uso: npm run plaud:import:cli -- --meeting <UUID> --file <ID_PLAUD> --seconds <duracion> [--transcribe] [--session <UUID>]");
     console.log("Requiere PLAUD CLI autenticado, ACTA_PRO_URL, NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.");
     console.log("Autenticacion ACTA PRO: ACTA_PRO_ACCESS_TOKEN o ACTA_PRO_EMAIL + ACTA_PRO_PASSWORD.");
     console.log("--transcribe: autoriza una llamada real a Deepgram, que puede generar costes.");
@@ -105,7 +124,6 @@ export async function importar(argv) {
   const segundos = Number(args.seconds);
   obligatorio(Number.isFinite(segundos) && segundos > 0 && segundos <= 43200,
     "Falta --seconds con duracion real en segundos (maximo 43200).");
-  obligatorio(args.transcribe, "Para terminar el flujo, anada --transcribe (consiente posible coste de Deepgram).");
   const base = process.env.ACTA_PRO_URL;
   obligatorio(base && /^https?:\/\//.test(base), "Configure ACTA_PRO_URL (instancia de pruebas de ACTA PRO).");
   obligatorio(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -113,14 +131,21 @@ export async function importar(argv) {
   // Evitar cargar datos de prueba en produccion por equivocacion.
   obligatorio(process.env.ACTA_PRO_PILOT_CONFIRMED === "yes",
     "Configure ACTA_PRO_PILOT_CONFIRMED=yes tras comprobar que la reunion es ficticia o cuenta con consentimiento.");
+  const token = await autenticar();
+  const idem = "plaud-cli-" + createHash("sha256").update(args.meeting + ":" + args.file).digest("hex");
+  if (args.session) {
+    obligatorio(args.transcribe && /^[a-f0-9-]{36}$/i.test(args.session), "Continuar requiere --session UUID y --transcribe.");
+    const { session } = await respuestaApi(base, token, "/api/capture/sessions/" + args.session);
+    obligatorio(session.meeting_id === args.meeting && session.idempotency_key === idem &&
+      session.state === "transcribing" && session.audio_sha256 && !session.provider,
+      "La captura no corresponde al archivo indicado o ya tiene una solicitud de proveedor.");
+    return transcribir(base, token, session.id);
+  }
   console.log("Consultando PLAUD CLI...");
-  const salida = await ejecutar("plaud", ["audio", args.file], { timeout: 30000, maxBuffer: 500000 });
-  const audioUrl = enlaceDePlaud(salida.stdout);
+  const audioUrl = await obtenerEnlace(args.file);
   const { audio, tipo } = await descargarAudio(audioUrl);
   const huella = createHash("sha256").update(audio).digest("hex");
   console.log("Audio recibido de PLAUD:", audio.length, "bytes. La URL temporal no se muestra.");
-  const token = await autenticar();
-  const idem = "plaud-cli-" + createHash("sha256").update(args.meeting + ":" + args.file).digest("hex");
   const { session: sesion } = await respuestaApi(base, token, "/api/capture/sessions", "POST", {
     meetingId: args.meeting, source: "archivo", idempotencyKey: idem,
   });
@@ -147,10 +172,15 @@ export async function importar(argv) {
   await respuestaApi(base, token, "/api/capture/sessions/" + sesion.id + "/audio", "PATCH", {
     bytes: audio.length, sha256: huella,
   });
-  console.log("Audio privado transferido. Solicitando transcripcion REAL a Deepgram...");
-  const resultado = await respuestaApi(base, token, "/api/capture/sessions/" + sesion.id + "/transcription",
+  console.log("Audio privado transferido. Sesion:", sesion.id);
+  if (args.transcribe) return transcribir(base, token, sesion.id);
+  console.log("Para autorizar Deepgram, repita el comando con --session", sesion.id, "--transcribe.");
+}
+
+async function transcribir(base, token, id) {
+  const resultado = await respuestaApi(base, token, "/api/capture/sessions/" + id + "/transcription",
     "POST", { proveedor: "deepgram" });
-  console.log("Transcripcion recibida. Sesion:", sesion.id, "Estado:", resultado.session?.state ?? "consultar");
+  console.log("Transcripcion recibida. Sesion:", id, "Estado:", resultado.estado);
   console.log("Abra ACTA PRO -> reunion -> identificacion de hablantes -> generar acta y PDF.");
 }
 
