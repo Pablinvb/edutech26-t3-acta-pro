@@ -19,6 +19,7 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   "document.downloaded": "PDF descargado",
   "document.sent": "Acta enviada por correo",
   "google.synced": "Reuniones sincronizadas con Google Calendar",
+  "plaud.cloud.imported": "Audio de PLAUD Cloud importado y verificado",
   "capture.opened": "Captura con dispositivo iniciada",
   "capture.cancelled": "Captura cancelada",
   "capture.transcribed": "Captura transcrita",

@@ -228,6 +228,7 @@ export type AuditAction =
   | "google.synced"
   // Captura con dispositivo externo. Son acciones de personas, no eventos
   // del aparato: esos viven en `capture_events`, que es de solo anadir.
+  | "plaud.cloud.imported"
   | "capture.opened"
   | "capture.cancelled"
   | "capture.transcribed"

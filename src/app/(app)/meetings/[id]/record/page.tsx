@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Consentimiento y grabación" };
 
 export default async function RecordPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { detail } = await loadMeeting(id);
+  const { detail, session } = await loadMeeting(id);
   requireStage(detail, "ready");
 
   const participants = detail.participants;
@@ -51,6 +51,9 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
           */}
           <CaptureSource
             meetingId={id}
+            cloudEnabled={process.env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188" &&
+              process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321" &&
+              session.profile.id === process.env.ACTA_PLAUD_TEACHER_ID}
             fuentes={capturaDisponible()}
             vinculacion={estadoDeVinculacion()}
             liveTranscriptionAvailable={isDeepgramConfigured()}

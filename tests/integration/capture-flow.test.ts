@@ -393,6 +393,8 @@ describe("captura con dispositivo externo contra la pila local", () => {
     await expect(
       confirmarTransferencia(detenida, bytes.byteLength + 500, createHash("sha256").digest("hex")),
     ).rejects.toThrow(/quedó incompleta/);
+    await expect(confirmarTransferencia(detenida, bytes.byteLength, "0".repeat(64))).rejects.toThrow(/no coincide/);
+    expect((await obtenerSesion(detenida.id))?.state).toBe("transferring");
   });
 
   it("el barrido de interrumpidas no alcanza a otra institución", async () => {

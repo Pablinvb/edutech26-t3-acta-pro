@@ -6,22 +6,17 @@ La grabación se realiza **en el NotePin**. Luego la aplicación oficial la sinc
 
 Esta vía no requiere PLAUD Embedded ni SDK Bluetooth, y no da transcripción en vivo.
 
-### Iniciar el piloto
+### Desarrollo local
 
-1. Instalar el CLI oficial: `npm install -g @plaud-ai/cli`, luego ejecutar `plaud login`.
-2. Ejecutar ACTA PRO local (por defecto, `http://127.0.0.1:3188`) con Supabase **de pruebas**, las migraciones de captura y Deepgram configurados.
-3. En la terminal del puente, exportar las variables que ya usa `scripts/plaud-cli-import.mjs`: `ACTA_PRO_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `ACTA_PRO_ACCESS_TOKEN` (o `ACTA_PRO_EMAIL` y `ACTA_PRO_PASSWORD`), `ACTA_PRO_PILOT_CONFIRMED=yes`. No publicar sus valores. `ACTA_PRO_URL` debe coincidir exactamente con el origen desde el que se abre ACTA PRO en el navegador.
-4. Ejecutar `npm run plaud:cloud:bridge`. El proceso muestra una clave temporal y abre **solo** `127.0.0.1:3190`. No exponer ese puerto a Internet, proxy ni red local.
-5. En ACTA PRO, abrir una reunión ficticia con consentimiento registrado, entrar en **Grabación → PLAUD → PLAUD Cloud**, escribir la clave, pulsar **Buscar grabaciones sincronizadas**, seleccionar la grabación y verificar su duración real en segundos.
-6. Confirmar consentimiento y pulsar **Importar audio a esta reunión**. El importador **no** llama a Deepgram.
-7. Tras importar, la pantalla ofrece **Transcribir con Deepgram**, con confirmación explícita de posible coste. El código de backend impide solicitar dos veces el mismo trabajo; si se pierde una respuesta, consultar el estado antes de reintentar.
-8. Tras una transcripción legible, seguir con **Hablantes → Acta → Revisión → PDF**.
+El administrador vincula una sola cuenta docente de ACTA PRO a la cuenta local del CLI oficial. Configure `ACTA_PLAUD_TEACHER_ID` (UUID del perfil) y `ACTA_PLAUD_BRIDGE_KEY` (32 bytes aleatorios en hexadecimal) en el archivo privado `.env.development.local`. El servidor Next y el puente comparten esa configuración. El CLI debe estar instalado y autenticado. La aplicación debe usar `http://127.0.0.1:3188` y Supabase de desarrollo `http://127.0.0.1:54321`.
 
-El puente es local, no requiere alojar credenciales PLAUD en Netlify y no guarda su clave en almacenamiento del navegador. El CLI administra la sesión OAuth local. Los errores del puente no entregan stdout, URL firmadas ni secretos al cliente. El panel nunca afirma que hay una conexión Bluetooth real.
+1. Abra **Iniciar PLAUD Cloud.cmd** en la carpeta `scripts` del proyecto y mantenga la ventana abierta durante la consulta. Si el puente ya está activo, continúe en ACTA PRO.
+2. Inicie sesión, elija la reunión y entre en **Grabación**. Registre el consentimiento de sus participantes. Seleccione **PLAUD Cloud → Buscar grabaciones**.
+3. Elija por título y fecha. La duración que publica el CLI está redondeada; se puede corregir. Use **Siguiente** para ver más de 20 grabaciones.
+4. Confirme la asociación y pulse **Importar audio sin coste**. El servidor coteja tamaño y SHA-256 con los bytes descargados del Storage privado. El historial conserva el consentimiento de los participantes y la confirmación del docente para esa importación.
+5. Al actualizar el listado, ACTA PRO recupera el estado de cada captura de esta reunión. Una importación interrumpida se señala para revisión. Una captura importada ofrece la transcripción con confirmación de gasto. No se solicita automáticamente.
 
-**Limitación:** se debe abrir una terminal para mantener el puente local ejecutándose. La lista lee solo los 20 archivos más recientes; la selección también acepta un ID de archivo manual. No se han implementado sondeos periódicos ni asociación automática de grabaciones a reuniones, para evitar enlazar contenido privado a una reunión equivocada. El puente no está pensado todavía para distribución institucional ni para usuarios remotos.
-
-Si un intento de importación falla a mitad, verificar la sesión en ACTA PRO **antes de repetir**. Si se inició una transcripción, **nunca** repetir una solicitud por un error de red sin reconciliación.
+Las consultas del navegador se dirigen a la misma aplicación. Solo el servidor se comunica con el puente de loopback; el puente no recibe el token docente. Los títulos proceden del listado oficial, que puede abreviarlos. El estado de importación pertenece a ACTA PRO. La sesión de la cuenta PLAUD corresponde al perfil del sistema operativo que ejecuta el puente.
 
 ### Pruebas
 

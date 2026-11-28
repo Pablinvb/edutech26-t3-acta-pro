@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { ApiError } from "@/lib/api/error";
 import { avanzar, BUCKET_AUDIO, type CaptureSession } from "@/lib/capture/repository";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -58,10 +59,6 @@ export async function prepararDestino(sesion: CaptureSession): Promise<{
  * la transferencia se quedó a medias y seguir produciría un acta incompleta sin
  * que nadie se diera cuenta.
  *
- * La huella se guarda, no se recalcula. Recalcularla exigiría descargar el
- * archivo entero dentro de la función, y el tiempo que eso toma es justo el que
- * no hay. Sirve para cotejar más tarde que el audio que se transcribió es el
- * que se subió.
  */
 export async function confirmarTransferencia(
   sesion: CaptureSession,
@@ -86,6 +83,13 @@ export async function confirmarTransferencia(
       409,
       `El audio subido mide ${subidos} bytes y se declararon ${bytes}. La transferencia quedó incompleta.`,
     );
+  }
+
+  const descarga = await createSupabaseAdminClient().storage.from(BUCKET_AUDIO).download(path);
+  if (descarga.error || !descarga.data) throw new ApiError(503, "No se pudo verificar el audio guardado.");
+  const binario = Buffer.from(await descarga.data.arrayBuffer());
+  if (binario.length !== bytes || createHash("sha256").update(binario).digest("hex") !== sha256) {
+    throw new ApiError(409, "El audio guardado no coincide con el original.");
   }
 
   return avanzar(

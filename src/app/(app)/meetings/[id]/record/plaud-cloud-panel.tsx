@@ -6,167 +6,118 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-/**
- * Solo habla con el servicio local en 127.0.0.1. No consulta la cuenta PLAUD
- * desde Netlify ni expone las credenciales OAuth al navegador.
- * La clave temporal vive solo en memoria de este componente.
- */
+interface Capture { id: string; state: string; hasAudio: boolean; hasProvider: boolean }
+interface Recording { id: string; title: string; date: string | null; seconds: number | null; capture: Capture | null }
+type Operation = "list" | "import" | "transcribe" | null;
+
+function status(capture: Capture | null) {
+  if (!capture) return "Disponible en PLAUD";
+  if (capture.state === "completed") return "Transcrita";
+  if (capture.state === "failed") return "Requiere revisión";
+  if (capture.hasProvider) return "Transcripción solicitada";
+  return capture.hasAudio ? "Importada" : "Importación iniciada";
+}
+function duration(seconds: number | null) {
+  if (!seconds) return "Duración no disponible";
+  return seconds < 60 ? seconds + " s" : Math.floor(seconds / 60) + " min " + seconds % 60 + " s";
+}
+
 export function PlaudCloudPanel({ meetingId }: { meetingId: string }) {
   const router = useRouter();
-  const [key, setKey] = useState("");
-  const [ids, setIds] = useState<string[]>([]);
-  const [fileId, setFileId] = useState("");
+  const [recordings, setRecordings] = useState<Recording[]>([]);
+  const [selected, setSelected] = useState("");
   const [seconds, setSeconds] = useState("");
   const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(0);
+  const [next, setNext] = useState(false);
+  const [busy, setBusy] = useState<Operation>(null);
   const [error, setError] = useState("");
-  const [sessionId, setSessionId] = useState("");
+  const [notice, setNotice] = useState("");
+  const row = recordings.find(r => r.id === selected);
 
-  async function bridge(path: string, body?: unknown) {
-    const response = await fetch(`http://127.0.0.1:3190${path}`, {
-      method: body ? "POST" : "GET",
-      headers: { "x-actapro-bridge-key": key, ...(body ? { "content-type": "application/json" } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-      cache: "no-store",
-    });
-    const data = (await response.json().catch(() => ({}))) as {
-      error?: string; ids?: string[]; sessionId?: string; imported?: boolean;
-    };
-    if (!response.ok) throw new Error(data.error || `El puente devolvió ${response.status}.`);
+  async function cloud(parameters: object) {
+    const res = await fetch("/api/plaud-cloud", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ meetingId, ...parameters }), cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "No se pudo contactar con el puente.");
     return data;
   }
-
-  async function listar() {
-    setBusy(true);
-    setError("");
+  function failure(error: unknown) {
+    setError(error instanceof Error ? error.message : "No se completó la operación.");
+  }
+  async function list(number: number) {
+    setBusy("list"); setError(""); setNotice("");
     try {
-      await bridge("/health");
-      const data = await bridge("/recordings");
-      setIds(data.ids ?? []);
-      setStatus((data.ids ?? []).length
-        ? "Grabaciones sincronizadas disponibles en tu cuenta PLAUD."
-        : "El puente responde, pero no encontró IDs reconocibles. Revisa la sincronización.");
-    } catch {
-      setError("No se pudo acceder al puente local. Ejecuta npm run plaud:cloud:bridge, comprueba su origen y escribe la clave temporal que muestra la terminal.");
-    } finally {
-      setBusy(false);
+      const data = await cloud({ action: "list", page: number });
+      setRecordings(data.recordings); setPage(number); setNext(data.hasNext);
+      setSelected(""); setConsent(false);
+    } catch (e) { failure(e); } finally { setBusy(null); }
+  }
+  function select(record: Recording) {
+    setSelected(record.id); setSeconds(record.seconds ? String(record.seconds) : "");
+    setConsent(false); setError(""); setNotice("");
+  }
+  async function upload() {
+    if (!row || row.capture || !consent) return;
+    setBusy("import"); setError(""); setNotice("");
+    try {
+      const data = await cloud({ action: "import", fileId: row.id, seconds: Number(seconds), consent });
+      setRecordings(items => items.map(r => r.id === row.id ? { ...r, capture: {
+        id: data.sessionId, hasAudio: true, hasProvider: false, state: "transcribing" } } : r));
+      setNotice("Audio importado. Tamaño y SHA-256 verificados en el almacenamiento privado.");
+    } catch (e) { failure(e); } finally { setBusy(null); }
+  }
+  async function transcribe() {
+    if (!row?.capture || !window.confirm("¿Autorizar una transcripción de esta grabación con Deepgram? Puede consumir créditos.")) return;
+    setBusy("transcribe"); setError(""); setNotice("");
+    try {
+      const res = await fetch("/api/capture/sessions/" + row.capture.id + "/transcription", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ proveedor: "deepgram" }) });
+      const data = await res.json();
+      if (!res.ok || !data.intervenciones) throw new Error(data.error || "Revisa el resultado antes de continuar.");
+      router.push("/meetings/" + meetingId + "/speakers");
+    } catch (e) { failure(e); } finally {
+      // También ante respuesta perdida, consultar el historial antes de ofrecer otra llamada.
+      setRecordings(items => items.map(r => r.id === row.id && r.capture ? { ...r, capture: { ...r.capture, hasProvider: true } } : r));
+      setBusy(null);
     }
   }
-
-  async function enviar() {
-    setBusy(true);
-    setError("");
-    try {
-      const data = await bridge("/import", {
-        meetingId,
-        fileId,
-        seconds: Number(seconds),
-        confirmedConsent: consent,
-      });
-      if (!data.imported || !data.sessionId) throw new Error("No se confirmó la importación.");
-      setSessionId(data.sessionId);
-      setStatus("Audio PLAUD guardado en Storage privado. No se ha solicitado transcripción ni generado cargos.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se completó la importación.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function transcribir() {
-    if (!sessionId || !window.confirm(
-      "¿Autorizas una única transcripción real con Deepgram? Puede consumir créditos. No se repetirá automáticamente."
-    )) return;
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch(`/api/capture/sessions/${sessionId}/transcription`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ proveedor: "deepgram" }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string; estado?: string; intervenciones?: number;
-      };
-      if (!res.ok) throw new Error(data.error || "Deepgram rechazó la transcripción.");
-      if (data.estado !== "completed" || !data.intervenciones) {
-        throw new Error("La transcripción no contiene palabras legibles. No vuelvas a solicitarla sin revisar la captura.");
-      }
-      router.push(`/meetings/${meetingId}/speakers`);
-      router.refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo transcribir.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>PLAUD Cloud — NotePin original (880)</CardTitle>
-        <CardDescription>
-          Importa grabaciones sincronizadas con la app PLAUD. No es audio Bluetooth en vivo.
-          El puente se ejecuta en tu ordenador y no se instala en Netlify.
-        </CardDescription>
-      </CardHeader>
-      <CardBody className="space-y-4">
-        <label className="block text-sm font-medium">
-          Clave temporal del puente (solo permanece en esta pantalla)
-          <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)}
-            className="mt-1 block w-full rounded-card border border-line px-3 py-2" />
-        </label>
-        <Button variant="secondary" disabled={busy || key.length < 20} onClick={() => void listar()}>
-          {busy ? "Consultando…" : "Buscar grabaciones sincronizadas"}
-        </Button>
-        {ids.length ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Grabaciones encontradas (selecciona una)</p>
-            <div className="max-h-48 space-y-1 overflow-y-auto">
-              {ids.map((id) => (
-                <button key={id} type="button" onClick={() => setFileId(id)}
-                  className={`block w-full rounded-card border p-2 text-left text-xs ${fileId === id ? "border-brand-500 bg-brand-50" : "border-line"}`}>
-                  {id}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        <label className="block text-sm font-medium">
-          ID de grabación PLAUD
-          <input type="text" value={fileId} onChange={(e) => setFileId(e.target.value.trim())}
-            placeholder="f_..." className="mt-1 block w-full rounded-card border border-line px-3 py-2" />
-        </label>
-        <label className="block text-sm font-medium">
-          Duración real en segundos (verificar en PLAUD)
-          <input type="number" min={1} max={43200} step="0.01" value={seconds}
-            onChange={(e) => setSeconds(e.target.value)}
-            className="mt-1 block w-full rounded-card border border-line px-3 py-2" />
-        </label>
-        <label className="flex gap-2 text-sm">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          Confirmo que todos los participantes dieron consentimiento y que esta grabación corresponde a esta reunión.
-        </label>
-        {error ? <Alert tone="danger" title="No se pudo continuar">{error}</Alert> : null}
-        {status ? <Alert tone="info" title="Estado del puente">{status}</Alert> : null}
-        {sessionId ? <p className="text-xs text-ink-muted">Sesión importada: {sessionId}</p> : null}
-        <Button onClick={() => void enviar()}
-          disabled={busy || !!sessionId || !consent || !/^f_[a-f0-9]{32}$/.test(fileId) ||
-            !Number.isFinite(Number(seconds)) || Number(seconds) <= 0 || Number(seconds) > 43200 ||
-            key.length < 20}>
-          {busy ? "Importando audio…" : "Importar audio a esta reunión"}
-        </Button>
-        {sessionId ? (
-          <Button variant="secondary" disabled={busy} onClick={() => void transcribir()}>
-            Transcribir con Deepgram (requiere confirmación, puede generar coste)
-          </Button>
-        ) : null}
-        <p className="text-xs text-ink-muted">
-          La importación no solicita Deepgram. Las transcripciones de pago requieren autorización separada.
-          Una importación interrumpida debe revisarse antes de reintentar para evitar duplicados.
-        </p>
-      </CardBody>
-    </Card>
-  );
+  return <Card>
+    <CardHeader><CardTitle>Grabaciones de PLAUD Cloud</CardTitle>
+      <CardDescription>Selecciona el audio del NotePin que corresponde a esta reunión.</CardDescription></CardHeader>
+    <CardBody className="space-y-4">
+      <Button variant="secondary" disabled={!!busy} onClick={() => void list(page || 1)}>
+        {busy === "list" ? "Consultando PLAUD…" : page ? "Actualizar grabaciones" : "Buscar grabaciones"}
+      </Button>
+      {page > 0 && !recordings.length && <p>Sin grabaciones en esta página. Comprueba la sincronización en la app de PLAUD.</p>}
+      {recordings.length > 0 && <fieldset disabled={!!busy} className="space-y-2">
+        <legend className="sr-only">Grabación para esta reunión</legend>
+        {recordings.map(r => <label key={r.id} className={`flex cursor-pointer items-center gap-3 rounded-card border p-3 ${selected === r.id ? "border-brand-500 bg-brand-50" : "border-line"}`}>
+          <input type="radio" name="plaud-recording" checked={selected === r.id} onChange={() => select(r)} />
+          <span className="min-w-0"><strong className="block break-words">{r.title}</strong>
+            <span className="text-sm text-ink-muted">{r.date || "Fecha no disponible"} · {duration(r.seconds)} · {status(r.capture)}</span></span>
+        </label>)}
+      </fieldset>}
+      {(page > 1 || next) && <div className="flex items-center gap-3">
+        <Button variant="secondary" disabled={!!busy || page <= 1} onClick={() => void list(page - 1)}>Anterior</Button>
+        <span>Página {page}</span>
+        <Button variant="secondary" disabled={!!busy || !next} onClick={() => void list(page + 1)}>Siguiente</Button>
+      </div>}
+      {row && !row.capture && <div className="space-y-3">
+        <label className="block text-sm">Duración en segundos {row.seconds ? "(aproximada según PLAUD)" : "(consulta el audio en PLAUD)"}
+          <input type="number" min="0.001" max="43200" step="any" disabled={!!busy} value={seconds} onChange={e => setSeconds(e.target.value)}
+            className="ml-2 w-28 rounded-card border border-line px-2 py-1" /></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={!!busy} checked={consent} onChange={e => setConsent(e.target.checked)} />
+          Confirmo que este audio corresponde a la reunión y que todos sus participantes dieron su consentimiento.</label>
+        <Button disabled={!!busy || !consent || !(Number(seconds) > 0 && Number(seconds) <= 43200)} onClick={() => void upload()}>
+          {busy === "import" ? "Transfiriendo y verificando…" : "Importar audio sin coste"}</Button>
+      </div>}
+      {row?.capture?.state === "transcribing" && row.capture.hasAudio && !row.capture.hasProvider &&
+        <Button variant="secondary" disabled={!!busy} onClick={() => void transcribe()}>
+          {busy === "transcribe" ? "Transcribiendo…" : "Transcribir con Deepgram (puede consumir créditos)"}</Button>}
+      {row?.capture?.state === "completed" && <Button variant="secondary" onClick={() => router.push("/meetings/" + meetingId + "/speakers")}>Ver hablantes</Button>}
+      <div aria-live="polite">{notice && <Alert tone="info" title="Importación completada">{notice}</Alert>}
+        {error && <Alert tone="danger" title="No se pudo continuar">{error}</Alert>}</div>
+    </CardBody>
+  </Card>;
 }

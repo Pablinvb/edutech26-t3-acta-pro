@@ -4,7 +4,7 @@
  * No usa el SDK Embedded ni simula una conexion BLE.
  * Requiere audio sincronizado, sesion docente Supabase y consentimiento.
  */
-import { createHash } from "node:crypto";
+import { claveArchivo, subirArchivo, obligatorio, respuestaApi } from "../src/lib/plaud/upload.mjs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -14,10 +14,10 @@ import { existsSync } from "node:fs";
 const ejecutar = promisify(execFile);
 const LIMITE_BYTES = 45 * 1024 * 1024;
 
-async function obtenerEnlace(id) {
+export async function ejecutarCli(argumentos) {
   // npm instala un .cmd en Windows, que execFile no puede ejecutar directamente.
   let programa = "plaud";
-  const argumentos = ["audio", id];
+
   if (process.platform === "win32") {
     const bin = (process.env.PATH ?? "").split(delimiter)
       .filter(Boolean)
@@ -29,7 +29,7 @@ async function obtenerEnlace(id) {
   }
   const salida = await ejecutar(programa, argumentos, { timeout: 30000, maxBuffer: 500000 })
     .catch(() => { throw new Error("El CLI de PLAUD no pudo recuperar el enlace. Compruebe la sesión."); });
-  return enlaceDePlaud(salida.stdout);
+  return salida.stdout;
 }
 
 export function enlaceDePlaud(salida) {
@@ -59,24 +59,7 @@ export function parametros(argv) {
   return v;
 }
 
-function obligatorio(condicion, mensaje) { if (!condicion) throw new Error(mensaje); }
-
-async function respuestaApi(base, token, ruta, method = "GET", data) {
-  const respuesta = await fetch(new URL(ruta, base), {
-    method,
-    headers: { Authorization: "Bearer " + token, ...(data ? { "content-type": "application/json" } : {}) },
-    ...(data ? { body: JSON.stringify(data) } : {}),
-    signal: AbortSignal.timeout(60000),
-    redirect: "error",
-  });
-  const json = await respuesta.json().catch(() => ({}));
-  if (!respuesta.ok) {
-    throw new Error("ACTA PRO (" + respuesta.status + "): " + String(json.error ?? "Solicitud rechazada").slice(0, 240));
-  }
-  return json;
-}
-
-async function descargarAudio(url) {
+export async function descargarAudio(url) {
   const respuesta = await fetch(url, { signal: AbortSignal.timeout(300000) });
   obligatorio(respuesta.ok && respuesta.body, "PLAUD no entrego audio descargable.");
   const longitud = Number(respuesta.headers.get("content-length") ?? 0);
@@ -132,7 +115,7 @@ export async function importar(argv) {
   obligatorio(process.env.ACTA_PRO_PILOT_CONFIRMED === "yes",
     "Configure ACTA_PRO_PILOT_CONFIRMED=yes tras comprobar que la reunion es ficticia o cuenta con consentimiento.");
   const token = await autenticar();
-  const idem = "plaud-cli-" + createHash("sha256").update(args.meeting + ":" + args.file).digest("hex");
+  const idem = claveArchivo(args.meeting, args.file);
   if (args.session) {
     obligatorio(args.transcribe && /^[a-f0-9-]{36}$/i.test(args.session), "Continuar requiere --session UUID y --transcribe.");
     const { session } = await respuestaApi(base, token, "/api/capture/sessions/" + args.session);
@@ -142,39 +125,12 @@ export async function importar(argv) {
     return transcribir(base, token, session.id);
   }
   console.log("Consultando PLAUD CLI...");
-  const audioUrl = await obtenerEnlace(args.file);
+  const audioUrl = enlaceDePlaud(await ejecutarCli(["audio", args.file]));
   const { audio, tipo } = await descargarAudio(audioUrl);
-  const huella = createHash("sha256").update(audio).digest("hex");
-  console.log("Audio recibido de PLAUD:", audio.length, "bytes. La URL temporal no se muestra.");
-  const { session: sesion } = await respuestaApi(base, token, "/api/capture/sessions", "POST", {
-    meetingId: args.meeting, source: "archivo", idempotencyKey: idem,
-  });
-  console.log("Sesion ACTA PRO:", sesion.id, "(fuente: archivo importado, NO Bluetooth).");
-  if (sesion.state !== "disconnected") {
-    throw new Error("Sesion ya iniciada en estado " + sesion.state + ". No repetir la importacion: revisar su estado.");
-  }
-  await respuestaApi(base, token, "/api/capture/sessions/" + sesion.id + "/recording", "POST", { action: "start" });
-  await respuestaApi(base, token, "/api/capture/sessions/" + sesion.id + "/recording", "POST", {
-    action: "stop", duracionSegundos: segundos,
-  });
-  const destino = await respuestaApi(base, token, "/api/capture/sessions/" + sesion.id + "/audio", "POST");
-  obligatorio(destino.bucket === "acta-audio-recovery" && destino.path && destino.token,
-    "El destino de almacenamiento no coincide con el contrato.");
-  const { createClient } = await import("@supabase/supabase-js");
-  const storage = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  const { error } = await storage.storage.from(destino.bucket).uploadToSignedUrl(
-    destino.path, destino.token, audio, { contentType: tipo.startsWith("audio/") ? tipo : "audio/mpeg" },
-  );
-  obligatorio(!error, "Fallo la transferencia privada de audio: " + (error?.message ?? ""));
-  await respuestaApi(base, token, "/api/capture/sessions/" + sesion.id + "/audio", "PATCH", {
-    bytes: audio.length, sha256: huella,
-  });
-  console.log("Audio privado transferido. Sesion:", sesion.id);
-  if (args.transcribe) return transcribir(base, token, sesion.id);
-  console.log("Para autorizar Deepgram, repita el comando con --session", sesion.id, "--transcribe.");
+  const id = await subirArchivo({ base, token, meetingId: args.meeting, fileId: args.file, segundos, audio, tipo });
+  console.log("Audio privado transferido. Sesion:", id);
+  if (args.transcribe) return transcribir(base, token, id);
+  console.log("Para autorizar Deepgram, repita el comando con --session", id, "--transcribe.");
 }
 
 async function transcribir(base, token, id) {

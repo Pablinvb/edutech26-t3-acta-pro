@@ -24,12 +24,14 @@ import type { CapacidadesCaptura, FuenteCaptura } from "@/lib/transcription/sour
 export function CaptureSource({
   meetingId,
   fuentes,
+  cloudEnabled,
   vinculacion,
   liveTranscriptionAvailable,
   demoModeAvailable,
 }: {
   meetingId: string;
   fuentes: CapacidadesCaptura[];
+  cloudEnabled: boolean;
   vinculacion: EstadoVinculacion;
   liveTranscriptionAvailable: boolean;
   demoModeAvailable: boolean;
@@ -52,6 +54,7 @@ export function CaptureSource({
         <CardBody>
           <div role="radiogroup" aria-label="Fuente de captura" className="grid gap-3 sm:grid-cols-3">
             {fuentes.map((opcion) => {
+              const cloud = cloudEnabled && opcion.fuente === "plaud";
               const activa = opcion.fuente === fuente;
               return (
                 <button
@@ -66,13 +69,13 @@ export function CaptureSource({
                   ].join(" ")}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-ink">{opcion.etiqueta}</span>
-                    <Badge tone={opcion.disponible ? "verified" : "neutral"}>
-                      {opcion.disponible ? "Disponible" : "No disponible"}
+                    <span className="text-sm font-semibold text-ink">{cloud ? "PLAUD Cloud" : opcion.etiqueta}</span>
+                    <Badge tone={(cloud || opcion.disponible) ? "verified" : "neutral"}>
+                      {(cloud || opcion.disponible) ? "Disponible" : "No disponible"}
                     </Badge>
                   </span>
                   <span className="mt-1 block text-xs text-ink-muted">
-                    {opcion.motivo ?? (opcion.enVivo ? "Transcribe durante la reunión." : "Transcribe al terminar.")}
+                    {cloud ? "Importar desde la cuenta de PLAUD" : opcion.motivo ?? (opcion.enVivo ? "Transcribe durante la reunión." : "Transcribe al terminar.")}
                   </span>
                 </button>
               );
@@ -89,7 +92,7 @@ export function CaptureSource({
         />
       ) : null}
 
-      {fuente === "plaud" ? <PlaudPanel meetingId={meetingId} vinculacion={vinculacion} /> : null}
+      {fuente === "plaud" ? <PlaudPanel cloudEnabled={cloudEnabled} meetingId={meetingId} vinculacion={vinculacion} /> : null}
 
       {fuente === "archivo" ? (
         <FilePanel meetingId={meetingId} demoModeAvailable={demoModeAvailable} />
