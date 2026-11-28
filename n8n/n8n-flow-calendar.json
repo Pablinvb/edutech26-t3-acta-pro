@@ -1,0 +1,383 @@
+{
+  "name": "Agendador Citas - Technoloqie",
+  "nodes": [
+    {
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agendador",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "agendador-citas-technoloqie"
+    },
+    {
+      "name": "Switch Accion",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        450,
+        300
+      ],
+      "parameters": {
+        "dataType": "string",
+        "value1": "crear",
+        "value2": "listar",
+        "value3": "cancelar",
+        "value4": "reagendar",
+        "value5": "seguimiento",
+        "rules": {
+          "rules": [
+            {
+              "value2": "crear",
+              "outputKey": 0
+            },
+            {
+              "value2": "listar",
+              "outputKey": 1
+            },
+            {
+              "value2": "cancelar",
+              "outputKey": 2
+            },
+            {
+              "value2": "reagendar",
+              "outputKey": 3
+            },
+            {
+              "value2": "seguimiento",
+              "outputKey": 4
+            }
+          ]
+        },
+        "fallbackKey": 5
+      }
+    },
+    {
+      "name": "Google Calendar - Crear",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [
+        700,
+        100
+      ],
+      "parameters": {
+        "calendarId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "operation": "create",
+        "start": "={{ $json.fecha }}T{{ $json.hora }}:00",
+        "end": "={{ $json.fecha }}T{{ $json.hora }}:00",
+        "summary": "=Cita: {{ $json.estudiante }} - {{ $json.motivo }}",
+        "description": "=Representante: {{ $json.representante }}\nTeléfono: {{ $json.telefono }}\nMotivo: {{ $json.motivo }}\nEstudiante: {{ $json.estudiante }}",
+        "duration": 30,
+        "attendees": []
+      }
+    },
+    {
+      "name": "Google Calendar - Listar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [
+        700,
+        250
+      ],
+      "parameters": {
+        "calendarId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 20,
+        "filters": {
+          "timeMin": "={{ $json.fecha }}T00:00:00",
+          "timeMax": "={{ $json.fecha }}T23:59:59"
+        }
+      }
+    },
+    {
+      "name": "Google Calendar - Cancelar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [
+        700,
+        400
+      ],
+      "parameters": {
+        "calendarId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "operation": "delete",
+        "eventId": "={{ $json.cita_id }}"
+      }
+    },
+    {
+      "name": "Google Calendar - Reagendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [
+        700,
+        550
+      ],
+      "parameters": {
+        "calendarId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "operation": "update",
+        "eventId": "={{ $json.cita_id }}",
+        "start": "={{ $json.fecha }}T{{ $json.hora }}:00",
+        "end": "={{ $json.fecha }}T{{ $json.hora }}:00",
+        "summary": "=Cita: {{ $json.estudiante }} - {{ $json.motivo }}",
+        "duration": 30
+      }
+    },
+    {
+      "name": "Seguimiento - Actualizar Notas",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [
+        700,
+        700
+      ],
+      "parameters": {
+        "calendarId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "operation": "update",
+        "eventId": "={{ $json.cita_id }}",
+        "description": "=={{ $json.notas_seguimiento }}\n\nEstado: {{ $json.estado_seguimiento }}"
+      }
+    },
+    {
+      "name": "Responder Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 20
+
+        }
+      }
+    },
+    {
+      "name": "Programar Recordatorio 48h","type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        100
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 */1 * * *"
+            }
+          ]
+        }
+      },
+      "notes": "Verifica citas en 48h y envia recordatorio por Telegram"
+    },
+    {
+      "name": "Verificar Citas 48h",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "calendarId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 50,
+        "filters": {
+          "timeMin": "={{ $now.plusHours(47).toISO() }}",
+          "timeMax": "={{ $now.plusHours(48).toISO() }}"
+        }
+      }
+    },
+    {
+      "name": "Enviar Recordatorio Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1450,
+        100
+      ],
+      "parameters": {
+        "operation": "sendMessage",
+        "chatId": "={{ $json.attendees[0].email }}",
+        "text": "=📋 Recordatorio: Tenés una cita en 48 horas.\n\n📅 Fecha: {{ $json.start }}\n👨‍🎓 Estudiante: {{ $json.summary }}\n📞 Motivo: {{ $json.description }}\n\nPor favor confirmá tu asistencia.",
+        "additionalFields": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch Accion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Accion": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Crear",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Calendar - Listar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Calendar - Cancelar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Calendar - Reagendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Seguimiento - Actualizar Notas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Crear": {
+      "main": [
+        [
+          {
+            "node": "Responder Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Listar": {
+      "main": [
+        [
+          {
+            "node": "Responder Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Cancelar": {
+      "main": [
+        [
+          {
+            "node": "Responder Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Reagendar": {
+      "main": [
+        [
+          {
+            "node": "Responder Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seguimiento - Actualizar Notas": {
+      "main": [
+        [
+          {
+            "node": "Responder Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Programar Recordatorio 48h": {
+      "main": [
+        [
+          {
+            "node": "Verificar Citas 48h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar Citas 48h": {
+      "main": [
+        [
+          {
+            "node": "Enviar Recordatorio Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": [
+    {
+      "name": "technoloqie"
+    },
+    {
+      "name": "agendador"
+    }
+  ]
+}
