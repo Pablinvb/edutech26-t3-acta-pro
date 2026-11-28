@@ -42,9 +42,22 @@ La gestión tradicional de reuniones escolares exige múltiples tareas manuales 
 
 ## Cómo funciona
 
+### Antes de la reunión · Agendar una cita
+
+El flujo de coordinación comienza cuando una familia solicita una reunión por **WhatsApp**, **Telegram** o el **chat de la aplicación web de Acta Pro**.
+
+| Paso | Qué ocurre |
+| --- | --- |
+| Solicitud | La familia indica con qué docente desea reunirse y a qué hora le convendría, aunque sea aproximada. |
+| Consulta de horarios | El chatbot responde automáticamente. Consulta el horario de atención a familias del docente y propone las franjas disponibles más cercanas a la hora solicitada. |
+| Confirmación | La familia elige una de las opciones. Al confirmar la cita, se crea el evento en **Google Calendar**. |
+| Preparación | Desde **Acta Pro**, el docente selecciona la cita de Google Calendar y la importa a la aplicación web. Al iniciar la reunión, verifica quiénes participan y solicita su consentimiento para grabar. |
+
+### Durante y después de la reunión · Del consentimiento al seguimiento
+
 ```mermaid
 flowchart TD
-    A["Registrar reunión y participantes"] --> B{"¿Todos dieron su consentimiento?"}
+    A["Verificar los participantes de la reunión"] --> B{"¿Todos dieron su consentimiento?"}
     B -->|Pendiente| C["Micrófono desactivado"]
     B -->|Sí| D["Transcribir y confirmar quién habló"]
     D --> E["Generar borrador con referencias a la transcripción"]
