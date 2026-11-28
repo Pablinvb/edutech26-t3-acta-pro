@@ -12,6 +12,7 @@ import {
   ShieldCheckIcon,
   TrackingIcon,
 } from "@/components/icons";
+import ChatWidget from "@/components/chat/chat-widget";
 import type { Session } from "@/lib/session";
 
 const NAV = [
@@ -111,6 +112,8 @@ export function AppShell({
           pantalla es una firma manuscrita digitalizada, no una firma electrónica cualificada.
         </footer>
       </div>
+
+      <ChatWidget initialUserName={session.profile.full_name} />
     </div>
   );
 }
