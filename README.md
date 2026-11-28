@@ -53,8 +53,8 @@ flowchart TD
     G --> F
     F -->|Aprobada| H["Recoger firmas y archivar el PDF"]
     H --> I["Dar seguimiento a los compromisos"]
-    classDef etapa fill:#102948,color:#FFFFFF,stroke:#579FFF
-    classDef decision fill:#FFE3A5,color:#312305,stroke:#A06300
+    classDef etapa fill:transparent,stroke:#579FFF
+    classDef decision fill:transparent,stroke:#A06300
     class A,C,D,E,G,H,I etapa
     class B,F decision
 ```
@@ -96,8 +96,8 @@ flowchart TD
     A -->|"Sesiones, compromisos y PDF"| S["Supabase"]
     A -->|"Correo y código de verificación"| R["Resend"]
     G["Google Calendar"] -->|"Reuniones seleccionadas"| A
-    classDef app fill:#164889,color:#FFFFFF,stroke:#71B1FF
-    classDef servicio fill:#102948,color:#FFFFFF,stroke:#579FFF
+    classDef app fill:transparent,stroke:#71B1FF
+    classDef servicio fill:transparent,stroke:#579FFF
     class A app
     class N,D,I,S,R,G servicio
 ```
