@@ -68,7 +68,7 @@ Acta Pro está dirigido principalmente a **docentes y tutores de instituciones e
 - **[Abrir investigación completa y flujogramas AS-IS / TO-BE (GitHub)](docs/INVESTIGACION.md)** — acceso público inmediato, metodología, fuentes, diagramas y comparación de ambos procesos.
 - **[Abrir la web visual de investigación de Acta Pro](https://acta-pro.netlify.app/investigacion)** — ruta desarrollada en el proyecto; estará disponible tras su despliegue en Netlify y puede requerir acceso al sitio privado.
 
-**Validación:** la simulación SIM-001 del 28 de noviembre de 2026 cuenta con un acta manual de dos páginas y tres compromisos. La comparación digital, los tiempos y el ahorro real están **pendientes de medir**. La meta de reducir el tiempo de documentación de 30 a 5 minutos no se presenta como resultado confirmado.
+**Validación:** la simulación SIM-001 del 28 de noviembre de 2026 cuenta con un acta manual de dos páginas y tres compromisos. La línea base AS-IS ya registra 24,01 minutos administrativos, 8,35 minutos de atención, 0,82 minutos de espera, calidad 9/10, una hoja y dos traslados (DOC-001 / P-001). La comparación digital y el ahorro real siguen **pendientes de medir**. La meta de reducir el tiempo de documentación de 30 a 5 minutos no se presenta como resultado confirmado.
 
 ## Cómo funciona
 
@@ -139,7 +139,7 @@ flowchart LR
 
 ### Prueba 01 – Simulación de reunión con representante legal (SIM-001)
 
-**Fecha:** 28 de noviembre de 2026. **Estado:** evidencia manual obtenida; comparación digital pendiente.
+**Fecha:** 28 de noviembre de 2026. **Estado:** evidencia manual y mediciones AS-IS registradas; comparación digital pendiente.
 
 Se simuló una reunión de seguimiento académico en Ciencias Naturales para comparar la elaboración tradicional del acta con el flujo propuesto por Acta Pro. Esta validación de uso complementa las pruebas técnicas del MVP y no equivale a un piloto con estudiantes reales.
 
@@ -155,15 +155,24 @@ Pendiente de documentar el procesamiento del mismo escenario en Acta Pro, la rev
 
 #### Evidencia 1.3 – Resultados comparativos
 
-| Indicador | AS-IS | TO-BE |
-| --- | --- | --- |
-| Acta de reunión | Elaborada manualmente | Pendiente de evidencia |
-| Acuerdos registrados | 3 | Pendiente de verificar |
-| Tiempo de elaboración | Pendiente de registrar | Pendiente de medir |
-| Integridad y exactitud | Pendiente de evaluación comparativa | Pendiente de evaluación |
-| Ahorro de tiempo | No calculado | No calculado |
+**Registro de mediciones:** DOC-001 / P-001 · modelo AS-IS · primera simulación.
 
-Se medirá el tiempo de documentación con el mismo criterio de inicio y fin en ambos métodos. No se atribuyen ahorros medidos a esta prueba hasta completar la comparación.
+| Indicador | AS-IS (tradicional) | TO-BE (Acta Pro) |
+| --- | ---: | --- |
+| Tiempo administrativo | 24,01 min | Pendiente de medir |
+| Tiempo de atención | 8,35 min | Pendiente de medir |
+| Tiempo de espera | 0,82 min | Pendiente de medir |
+| Calidad | 9/10 | Pendiente de evaluar |
+| Hojas utilizadas | 1 | Pendiente de medir |
+| Traslados físicos | 2 | Pendiente de medir |
+| Acuerdos registrados en SIM-001 | 3 | Pendiente de verificar |
+| Ahorro de tiempo | Línea base | Pendiente de calcular |
+
+**Hallazgo preliminar:** el tiempo administrativo fue aproximadamente 2,88 veces el tiempo de atención. Si las tres categorías temporales no se superponen, suman 33,18 minutos y la gestión administrativa representa el 72,36 % del total.
+
+La medición registra una hoja utilizada; el acta manual consta de dos páginas. No se presupone que página y hoja sean equivalentes ni se confirma el modo de impresión.
+
+Se aplicarán los mismos criterios de medición al modelo TO-BE. Los datos corresponden a una sola simulación y no son generalizables; todavía no se atribuye un ahorro efectivo a Acta Pro.
 
 ## Bitácora del proyecto
 
