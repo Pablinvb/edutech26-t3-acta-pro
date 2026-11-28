@@ -167,22 +167,7 @@ automatizaciones.
 
 ## 5. Por qué `POST .../device` devuelve `409` hoy
 
-Porque no se puede hacer otra cosa honesta. Faltan tres cosas:
-
-1. Que PLAUD confirme que un dispositivo de serie `880` está soportado —su tabla
-   solo enumera `881` y `882`—.
-2. Las credenciales de socio.
-3. ACTA PRO Connect, que es quien habla por Bluetooth. **El servidor no ve el
-   dispositivo nunca.**
-
-La respuesta dice cuál de los tres bloquea, para que la pantalla no tenga que
-adivinarlo. El orden de comprobación antepone el modelo a las credenciales a
-propósito: conseguir acceso de socio no convierte en compatible un aparato que
-no lo sea.
-
-El endpoint existe igualmente porque es la pieza que faltará cuando lleguen, y
-porque es el sitio donde queda escrito que **no se puede dar un dispositivo por
-conectado sin comprobarlo**.
+La aplicación oficial del SDK identifica el prefijo 880 como NotePin original y lo excluye del escaneo. La API devuelve 409 con `modelo-no-compatible`. Los modelos 881 y 882 requieren credenciales de socio y una aplicación nativa que verifique el enlace físico. [Compatibilidad y rutas para el NotePin](PLAUD_880_ALTERNATIVAS.md)
 
 ## 6. El proveedor `simulado`
 

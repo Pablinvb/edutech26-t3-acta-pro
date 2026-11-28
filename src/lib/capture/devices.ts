@@ -26,18 +26,12 @@ export const PREFIJOS_DOCUMENTADOS: Record<string, string> = {
   "882": "Plaud NotePin S",
 };
 
-/**
- * El dispositivo que tenemos a mano empieza por `880`, que **no aparece en esa
- * tabla**. No está declarado incompatible: está sin documentar, que no es lo
- * mismo y tampoco es mejor. Mientras PLAUD no lo confirme, aquí no se puede
- * decir que sí.
- */
-export const PREFIJO_SIN_DOCUMENTAR = "880";
+export const PREFIJO_NOTEPIN_ORIGINAL = "880";
 
 export type MotivoRechazo =
   | "sin-credenciales"
   | "prefijo-invalido"
-  | "prefijo-sin-documentar"
+  | "modelo-no-compatible"
   | "prefijo-desconocido";
 
 export interface DispositivoAutorizado {
@@ -76,14 +70,12 @@ export function autorizarDispositivo(prefijoSerie: string): ResultadoAutorizacio
   // El orden importa. Se comprueba el modelo **antes** que las credenciales
   // porque es el bloqueo que las credenciales no resuelven: conseguir acceso de
   // socio no convierte en compatible un aparato que no lo sea.
-  if (prefijoSerie === PREFIJO_SIN_DOCUMENTAR) {
+  if (prefijoSerie === PREFIJO_NOTEPIN_ORIGINAL) {
     return {
       autorizado: false,
-      motivo: "prefijo-sin-documentar",
+      motivo: "modelo-no-compatible",
       detalle:
-        `El prefijo ${PREFIJO_SIN_DOCUMENTAR} no aparece en la tabla de modelos soportados ` +
-        "de PLAUD, que solo enumera 881 y 882. Hay que preguntárselo a PLAUD Developer " +
-        "antes de dar por hecho que el SDK lo reconoce.",
+        "PLAUD identifica el 880 como NotePin original. Embedded excluye este modelo. Use la app oficial para transferir audio.",
     };
   }
 

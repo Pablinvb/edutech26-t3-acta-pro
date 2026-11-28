@@ -32,35 +32,7 @@ diseño, es la única vía que el SDK ofrece.
 
 ## 2. El dispositivo: serie `880`, y la documentación ahora excluye modelos
 
-**Comprobado el 2026-11-28: el número de serie empieza por `880`.**
-
-El README del SDK identifica los modelos soportados por el prefijo de serie, y
-solo enumera dos:
-
-| Prefijo | Modelo documentado | ¿El suyo? |
-| --- | --- | --- |
-| `881` | Plaud **Note Pro** | No |
-| `882` | Plaud **NotePin S** | No |
-| `880` | **No aparece en la documentación** | **Sí** |
-
-**Y hay algo peor que «no aparece».** Revisado el 2026-11-28 en
-`docs.plaud.ai/plaud-embedded/devices`, la documentación ya no se limita a
-enumerar lo soportado: enumera lo excluido, y dice literalmente que Plaud
-Embedded solo admite el Note Pro y el NotePin S, y que el **Plaud Note** y el
-**Plaud NotePin** no están soportados.
-
-Es decir: hay cuatro dispositivos en la familia PLAUD y **dos están
-explícitamente fuera**, los que no llevan «Pro» ni «S».
-
-Esa página **no publica prefijos de serie**, de modo que no se puede afirmar a
-qué modelo corresponde el `880`. Pero la pregunta se vuelve mucho más concreta,
-y conviene formularla así:
-
-> **¿El prefijo `880` corresponde a un Plaud Note o a un Plaud NotePin?**
-> Porque si es cualquiera de los dos, la respuesta ya está publicada y es «no».
-
-Sigue siendo, con diferencia, el bloqueo más importante. Las piezas construidas
-seguirían sirviendo para un `881` o un `882`; para *ese* aparato, quizá no.
+El prefijo 880 identifica el NotePin original en el filtro de escaneo oficial. Embedded admite los modelos de prefijo 881 y 882. El NotePin original transfiere sus grabaciones mediante la aplicación de PLAUD o sincronización durante la carga. [Evidencia y alternativas](PLAUD_880_ALTERNATIVAS.md)
 
 **Y hay una condición operativa que no había aparecido antes.** La documentación
 advierte, en `plaud-embedded/overview`, que cada dispositivo de un usuario solo
@@ -266,9 +238,7 @@ real.
 
 1. **Solicitar acceso de socio** en `dev.plaud.ai/contact` y preguntar, en el
    mismo mensaje, estas tres cosas:
-   - **¿El prefijo de serie `880` corresponde a un Plaud Note o a un Plaud
-     NotePin?** Si es cualquiera de los dos, la documentación ya dice que no
-     está soportado y conviene saberlo antes de seguir.
+   - Qué condiciones de cuenta y licencia se aplican a la lectura automática del audio sincronizado.
    - Si hace falta tarjeta para el nivel gratuito, que la página no lo dice.
    - Si el SDK entrega audio **durante** la grabación, o solo al terminarla.
 2. Cuando lleguen las credenciales, ponerlas en Netlify y en `.env.local`

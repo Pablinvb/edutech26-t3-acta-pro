@@ -163,7 +163,7 @@ export function PlaudPanel({
           <p className="mt-2">
             Modelos que la documentación de PLAUD declara soportados:{" "}
             {vinculacion.modelosDocumentados.join(" y ")}. El número de serie del dispositivo
-            disponible empieza por <code>880</code>, que no aparece en esa lista.
+            disponible empieza por <code>880</code>. PLAUD lo identifica como NotePin original y lo excluye de Embedded.
           </p>
         </Alert>
 

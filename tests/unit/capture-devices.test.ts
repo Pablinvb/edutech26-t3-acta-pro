@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   autorizarDispositivo,
   estadoDeVinculacion,
-  PREFIJO_SIN_DOCUMENTAR,
+  PREFIJO_NOTEPIN_ORIGINAL,
   PREFIJOS_DOCUMENTADOS,
 } from "@/lib/capture/devices";
 import { proveedoresDisponibles } from "@/lib/capture/flow";
@@ -33,16 +33,13 @@ afterEach(() => {
 });
 
 describe("autorización de dispositivo", () => {
-  it("rechaza el prefijo 880 por no estar documentado, no por ser incompatible", () => {
-    const resultado = autorizarDispositivo(PREFIJO_SIN_DOCUMENTAR);
+  it("rechaza el NotePin original identificado por el prefijo 880", () => {
+    const resultado = autorizarDispositivo(PREFIJO_NOTEPIN_ORIGINAL);
 
     expect(resultado.autorizado).toBe(false);
     if (resultado.autorizado) return;
-    expect(resultado.motivo).toBe("prefijo-sin-documentar");
-    // La diferencia importa: «sin documentar» se resuelve preguntando,
-    // «incompatible» no se resuelve.
-    expect(resultado.detalle).toMatch(/no aparece en la tabla/);
-    expect(resultado.detalle).toMatch(/PLAUD Developer/);
+    expect(resultado.motivo).toBe("modelo-no-compatible");
+    expect(resultado.detalle).toMatch(/NotePin original/);
   });
 
   it("antepone el modelo a las credenciales", () => {
@@ -53,9 +50,9 @@ describe("autorización de dispositivo", () => {
     vi.stubEnv("PLAUD_CLIENT_ID", "id-de-prueba");
     vi.stubEnv("PLAUD_CLIENT_API_KEY", "clave-de-prueba");
 
-    const resultado = autorizarDispositivo(PREFIJO_SIN_DOCUMENTAR);
+    const resultado = autorizarDispositivo(PREFIJO_NOTEPIN_ORIGINAL);
     expect(resultado.autorizado).toBe(false);
-    if (!resultado.autorizado) expect(resultado.motivo).toBe("prefijo-sin-documentar");
+    if (!resultado.autorizado) expect(resultado.motivo).toBe("modelo-no-compatible");
   });
 
   it("rechaza un modelo documentado cuando faltan las credenciales", () => {

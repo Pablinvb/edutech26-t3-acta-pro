@@ -1,15 +1,16 @@
 # PLAUD 880 y transferencia a ACTA PRO
 
-Consulta de fuentes oficiales del 28 de noviembre de 2026. El prefijo 880 por sí solo no permite confirmar el modelo. Comprobar el nombre en la aplicación o en el embalaje. ACTA PRO aún no ha recibido audio de ese aparato.
+El filtro de escaneo de la aplicación oficial identifica **880 como NotePin original** y **888 como Note original**. Solo admite 881 (Note Pro) y 882 (NotePin S). La identificación proviene del código de referencia público. La unidad del usuario no se ha conectado a ACTA PRO. [Filtro del fabricante](https://github.com/Plaud-AI/plaud-sdk-public/blob/0f65abb47965b276ae802520da742cd86617598a/ios/PlaudTemplateApp/Managers/DeviceManager.swift)
 
 | Vía | Qué permite y cuándo |
 | --- | --- |
 | Embedded | Note Pro y NotePin S. La aplicación nativa recibe el aviso de fin y puede iniciar la exportación por BLE o Wi-Fi. El ejemplo muestra PCM para una forma de onda, sin demostrar transmisión continua hasta ACTA PRO. Note y NotePin originales están excluidos. |
+| Bluetooth con la app oficial | Abrir la app y conectar el NotePin inicia la transferencia automática de los archivos guardados a la cuenta. La transferencia rápida por Wi-Fi requiere intervención en la app. PLAUD indica que el dispositivo borra su copia tras la transferencia. |
 | Sincronización del NotePin original | Con firmware actualizado, Wi-Fi de 2,4 GHz configurado, alimentación y grabación detenida, puede subir automáticamente a Plaud Cloud. La carga y la conectividad condicionan la demora. |
 | CLI o MCP oficial | Una cuenta autorizada puede enumerar grabaciones sincronizadas y obtener una URL temporal de audio (24 h). Una integración por sondeo podría importar grabaciones nuevas. Quedan por probar el plan de cuenta, disponibilidad de audio, demora y asociación inequívoca con la reunión. |
 | Transcription API | Procesa audio ya transferido mediante credenciales de socio. La consulta de estado corresponde al trabajo de transcripción. No se encontró un webhook de servidor que anuncie la parada de este dispositivo. |
 
-Para un 880 sin modelo confirmado queda bloqueada la promesa de transferencia inmediata. Si es un NotePin original se puede evaluar la sincronización durante la carga con audio ficticio, seguida de lectura desde la cuenta. La importación histórica por sí sola no cubre el requisito.
+Para el 880, la primera prueba física sería grabar audio ficticio con la app oficial conectada, medir desde la parada hasta su aparición en la cuenta y contrastar la descarga mediante CLI. La sincronización durante la carga es una segunda vía. Ninguna fuente consultada garantiza una latencia máxima o un evento de servidor al detener la grabación. [Transferencia del NotePin](https://support.plaud.ai/hc/en-us/articles/50841410865049-Transfer-Files)
 
 Fuentes: [modelos compatibles](https://docs.plaud.ai/plaud-embedded/devices), [sincronización del SDK](https://docs.plaud.ai/plaud-embedded/background-syncs), [sincronización durante la carga](https://support.plaud.ai/hc/en-us/articles/11681029415439-How-to-enable-Sync-to-cloud-while-charging-transfer), [CLI](https://docs.plaud.ai/plaud-mcp-cli/cli), [MCP](https://docs.plaud.ai/plaud-mcp-cli/mcp).
 

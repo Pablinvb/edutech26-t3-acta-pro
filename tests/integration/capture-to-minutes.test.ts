@@ -259,8 +259,8 @@ describe("recorrido integral de captura hasta el acta y el PDF", () => {
     // 409 y no 400: la petición es correcta, lo que no se puede es cumplirla.
     expect(respuesta.status).toBe(409);
     const cuerpo = await respuesta.json();
-    expect(cuerpo.motivo).toBe("prefijo-sin-documentar");
-    expect(cuerpo.error).toMatch(/no aparece en la tabla/);
+    expect(cuerpo.motivo).toBe("modelo-no-compatible");
+    expect(cuerpo.error).toMatch(/NotePin original/);
   });
 
   it("sin dispositivo vinculado, PLAUD no puede empezar a grabar", async () => {
