@@ -2,7 +2,16 @@
 
 **Menos trámites. Más educación.**
 
-Acta Pro ayuda al docente a transformar una reunión escolar en un acta revisada y en compromisos con seguimiento. La inteligencia artificial prepara el borrador. El docente contrasta cada acuerdo con la transcripción, corrige lo necesario y aprueba el documento antes de la firma.
+Plataforma con inteligencia artificial que convierte notas y grabaciones de
+reuniones en actas digitales, organizando acuerdos, responsables y compromisos.
+
+Convierte una reunión escolar grabada **con consentimiento** en un borrador de
+acta objetivo, editable, firmado y trazable.
+
+> ACTA PRO produce **evidencia institucional trazable**. No otorga validez legal
+> automática ni sustituye una firma electrónica certificada. La validez del
+> documento depende de las políticas de la institución y de la normativa
+> aplicable.
 
 [Problema](#problema) · [Solución](#solución) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura-del-mvp)
 
