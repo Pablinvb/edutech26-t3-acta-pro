@@ -13,7 +13,7 @@ acta objetivo, editable, firmado y trazable.
 > documento depende de las políticas de la institución y de la normativa
 > aplicable.
 
-[Problema](#problema) · [Solución](#solución) · [Investigación y flujos](#investigación-y-flujos-de-proceso) · [Cómo funciona](#cómo-funciona) · [Evidencias](#evidencias-de-validación-funcional) · [Arquitectura](#arquitectura-del-mvp)
+[Problema](#problema) · [Solución](#solución) · [Público objetivo](#público-objetivo) · [Investigación y flujos](#investigación-y-flujos-de-proceso) · [Cómo funciona](#cómo-funciona) · [Evidencias](#evidencias-de-validación-funcional) · [Arquitectura](#arquitectura-del-mvp)
 
 ## Problema
 
@@ -41,6 +41,21 @@ Antes de la reunión, el docente intercambia mensajes con la familia y contrasta
 </details>
 
 ## Investigación y flujos de proceso
+
+### Público objetivo
+
+Acta Pro está dirigido principalmente a **docentes y tutores de instituciones educativas de educación escolar**, inicialmente con enfoque en Ecuador, que realizan reuniones de seguimiento académico, convivencial o de acompañamiento con representantes legales.
+
+| Perfil | Rol | Necesidad principal |
+| --- | --- | --- |
+| Docentes y tutores | Usuario principal de la aplicación | Agendar, escuchar sin dividir su atención, elaborar actas y dar seguimiento a compromisos. |
+| Padres, madres y representantes legales | Usuarios del canal de citas previsto y participantes de la reunión | Acceder a horarios disponibles, conocer los acuerdos y participar en la firma cuando corresponda. |
+| Directivos y coordinadores académicos | Interesados institucionales; potenciales decisores de compra | Organizar la gestión documental y contar con evidencia trazable bajo permisos institucionales. |
+| Instituciones educativas | Cliente objetivo del modelo de suscripción | Reducir carga administrativa y estandarizar procesos de reuniones. |
+| Estudiantes | Beneficiarios indirectos, no usuarios del MVP | Recibir acompañamiento y seguimiento oportuno de los acuerdos educativos. |
+
+**Segmento inicial propuesto:** instituciones escolares con reuniones periódicas entre docentes y familias y procesos de documentación manual o dispersa. El perfil es una hipótesis de segmentación que se deberá contrastar con entrevistas y pilotos; no supone que todos los centros tengan las mismas necesidades. El MVP está orientado al docente; no se afirma que existan paneles específicos para familias o directivos.
+
 
 **¿Qué investigamos?** Analizamos cómo se coordinan, documentan y supervisan las reuniones entre docentes y familias. La revisión documental se apoya en el estudio [TALIS 2024 de la OCDE](https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/thriving-in-teaching_340c1305.html) sobre trabajo y bienestar docente, las orientaciones de [UNESCO](https://www.unesco.org/en/articles/guidance-generative-ai-education-and-research) y [NIST](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) para un uso responsable de la IA y la [SPDP de Ecuador](https://www.spdp.gob.ec/docs/proteccion-de-datos-personales/general/consentimiento/) en materia de consentimiento y protección de datos.
 
