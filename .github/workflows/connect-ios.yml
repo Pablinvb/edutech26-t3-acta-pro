@@ -1,0 +1,102 @@
+name: Connect iOS
+
+# Compila y prueba lo que hay de ACTA PRO Connect en un corredor de macOS.
+#
+# ## Qué es cada cosa, porque son tres niveles distintos
+#
+# 1. **Compilar el paquete Swift** — lo que hace este flujo. Demuestra que el
+#    contrato, los estados y el protocolo son código Swift válido y que sus
+#    firmas encajan.
+# 2. **Compilar una aplicación iOS instalable** — NO se hace aquí. Haría falta
+#    un proyecto de Xcode, un objetivo de aplicación, un perfil de firma y una
+#    cuenta de desarrollador. Nada de eso existe todavía.
+# 3. **Integrar el SDK de PLAUD de verdad** — NO se hace aquí, y no se puede:
+#    sus binarios son propietarios y el paso de abajo falla a propósito si
+#    alguien los importa.
+#
+# Confundir el primero con los otros dos sería lo peor que podría salir de este
+# flujo, así que queda dicho en el nombre de cada paso.
+#
+# Coste: los corredores estándar de macOS son **gratuitos en repositorios
+# públicos**, y este lo es. Los corredores grandes sí se facturan, así que aquí
+# se usa el estándar a propósito y no se cambia sin mirar la factura.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "connect/ios/**"
+      - ".github/workflows/connect-ios.yml"
+  pull_request:
+    paths:
+      - "connect/ios/**"
+      - ".github/workflows/connect-ios.yml"
+  # Para poder lanzarlo a mano sin tocar un archivo de la carpeta.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: Paquete Swift (no es una app instalable)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: connect/ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión de Swift y del corredor
+        # Se imprime para que la evidencia diga **con qué** se compiló, no solo
+        # que compiló. Un «compila» sin versión no se puede reproducir.
+        run: |
+          swift --version
+          echo "macOS: $(sw_vers -productVersion)  ·  Xcode: $(xcodebuild -version | head -1)"
+
+      - name: Compilar el paquete
+        # Sin `-v`: la salida detallada llena el registro de órdenes del
+        # compilador y entierra los avisos, que es justo lo que hay que leer.
+        run: swift build 2>&1 | tee build.log
+
+      - name: Mostrar los avisos del compilador
+        # Un aviso no rompe la compilación, y por eso se pierde si nadie lo
+        # enseña. Aquí se recogen aparte para que queden a la vista.
+        run: |
+          if grep -nE "(warning|aviso):" build.log; then
+            echo "— Hay avisos. No rompen la compilación, pero conviene leerlos."
+          else
+            echo "Sin avisos del compilador."
+          fi
+
+      - name: Ejecutar las pruebas del paquete
+        # Comprueban los estados de captura, las rutas del contrato HTTP, la
+        # forma del JSON del servidor, el manejo de errores y que `DeviceBridge`
+        # se pueda implementar. Nada de esto toca un dispositivo.
+        run: swift test
+
+      - name: Comprobar que no hay integración con el SDK
+        # Guarda contra el error que más probablemente cometeríamos: escribir
+        # `PlaudDeviceBridge` contra un SDK que no se puede leer.
+        #
+        # La expresión mira **código**, no comentarios: un `import` al principio
+        # de línea y una declaración de tipo. La versión anterior buscaba el
+        # nombre del framework en cualquier parte del archivo y saltaba con las
+        # menciones en los comentarios, que es exactamente lo que explica por
+        # qué no se puede implementar. Falló por eso.
+        run: |
+          encontrado=0
+          if grep -rInE "^[[:space:]]*import[[:space:]]+Plaud" --include=*.swift .; then
+            encontrado=1
+          fi
+          if grep -rInE "^[[:space:]]*(final[[:space:]]+)?(class|struct|extension)[[:space:]]+Plaud" --include=*.swift .; then
+            encontrado=1
+          fi
+          if [ "$encontrado" -eq 1 ]; then
+            echo "Hay código que integra el SDK de PLAUD. Sus binarios son"
+            echo "propietarios y no se pueden descargar sin acuerdo de socio, de"
+            echo "modo que esto no se puede compilar ni verificar aquí."
+            echo "Revise connect/README.md y docs/CONNECT_COMPILACION.md."
+            exit 1
+          fi
+          echo "Sin integración con el SDK: lo compilado y probado es solo el contrato."

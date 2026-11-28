@@ -1,3 +1,4 @@
+import { transcribirAudioGuardado } from "@/lib/capture/flow";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -89,9 +90,7 @@ export async function POST(request: Request) {
         .eq("object_path",path).gt("expires_at",new Date().toISOString()).maybeSingle();
       if (!upload.data) throw new ApiError(404,"La carga no está disponible.");
       const bucket = db.storage.from("acta-audio-recovery");
-      const signed = await bucket.createSignedUrl(path,300);
-      if (signed.error) throw new ApiError(404,"Audio privado no disponible.");
-      const result = await transcribePrerecorded({url:signed.data.signedUrl},"application/json");
+      const result = await transcribirAudioGuardado(path);
       recovered = result.segments;
       duration = result.duration;
       await bucket.remove([path]);

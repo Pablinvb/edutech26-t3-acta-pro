@@ -66,6 +66,21 @@ const envSchema = z.object({
    */
   ANTHROPIC_MAX_TOKENS: z.coerce.number().int().positive().max(64_000).optional().default(6_000),
 
+  /**
+   * PLAUD, opcional. Sin estas credenciales el dispositivo simplemente no es
+   * una fuente disponible y Deepgram sigue siendo la única: la aplicación no
+   * cambia de comportamiento por el hecho de que falten.
+   *
+   * Se obtienen solicitando acceso de socio en dev.plaud.ai; no hay alta
+   * automática. Detalle en docs/INTEGRACION_PLAUD.md.
+   */
+  PLAUD_CLIENT_ID: nonEmpty,
+  PLAUD_CLIENT_API_KEY: nonEmpty,
+  PLAUD_API_BASE_URL: z
+    .string()
+    .optional()
+    .default("https://platform-us.plaud.ai/developer/api"),
+
   RESEND_API_KEY: nonEmpty,
   EMAIL_FROM: nonEmpty,
 
@@ -85,6 +100,31 @@ const envSchema = z.object({
   DEMO_KEEP_AUDIO: booleanFromEnv(false),
   KEEP_AUDIO_AFTER_TRANSCRIPTION: booleanFromEnv(false),
   NEXT_PUBLIC_APP_URL: z.string().optional().default("http://localhost:3000"),
+
+  /**
+   * Quién redacta el borrador del acta: `anthropic` o `simulado`.
+   *
+   * El valor por omisión es `anthropic` y no es casual. Para que el simulado se
+   * use hace falta pedirlo **y** que el entorno no tenga datos reales, según las
+   * guardas de `src/lib/testing/guards.ts`. Si el defecto fuera el simulado, un
+   * despliegue mal configurado produciría actas inventadas sin avisar.
+   */
+  // Se acepta cualquier texto y lo interpreta `proveedorConfigurado()`. Con
+  // `z.enum` aqui, un valor mal escrito hacia **fallar todo `getEnv()`**, es
+  // decir, tumbaba la aplicacion entera por una errata en una variable que
+  // solo sirve para pruebas. Tolerarlo y caer en `anthropic` es mas seguro
+  // que ser estricto aqui.
+  ACTA_MINUTES_PROVIDER: z.string().optional().default("anthropic"),
+
+  /**
+   * Activa el ejecutor local de trabajos en segundo plano.
+   *
+   * Existe porque `/.netlify/functions/*` solo lo sirve Netlify, de modo que el
+   * recorrido completo no se puede probar con `next start` a secas. Vale `1`
+   * para activarlo, y por sí sola **no basta**: la ruta exige además un entorno
+   * sin datos reales.
+   */
+  ACTA_LOCAL_JOB_RUNNER: booleanFromEnv(false),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;

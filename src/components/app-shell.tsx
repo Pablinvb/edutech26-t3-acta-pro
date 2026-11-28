@@ -41,6 +41,11 @@ export function AppShell({
   demoMode: boolean;
   children: React.ReactNode;
 }) {
+  const passwordLink = session.mode === "supabase" &&
+    process.env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188" &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321" ? (
+      <Link className="text-xs underline" href="/settings/password">Cambiar contraseña</Link>
+    ) : null;
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
       {/* Barra lateral fija en escritorio, navegación horizontal en pantallas pequeñas. */}
@@ -81,6 +86,7 @@ export function AppShell({
                     Sesión verificada
                   </Badge>
                 )}
+                {passwordLink}
                 <LogoutButton />
               </div>
             </div>
@@ -101,6 +107,7 @@ export function AppShell({
             <p className="truncate text-sm font-semibold text-ink">{session.profile.full_name}</p>
             <p className="truncate text-xs text-ink-subtle">{session.institution.name}</p>
           </div>
+          {passwordLink}
           <LogoutButton />
         </header>
 

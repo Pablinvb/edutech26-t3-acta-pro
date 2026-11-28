@@ -5,8 +5,18 @@ PRO existía antes de las 17:00 del 27 de noviembre de 2026** y qué se ha tocad
 después.
 
 Se publica por iniciativa propia. Todo lo que afirma se puede comprobar contra
-el historial de Git con los comandos de la sección 6; no hay nada aquí que
+el historial de Git con los comandos de la sección 7; no hay nada aquí que
 dependa de creernos.
+
+**Actualizado el 28 de noviembre de 2026.** La primera versión de este documento
+se escribió la noche del 27 y decía que después del corte solo había tres
+commits de documentación. Eso era cierto entonces y **ya no lo es**: desde
+entonces el proyecto ha seguido avanzando. Dejar aquí la cifra vieja habría
+parecido ocultación, y la cifra vieja es trivial de desmentir con una orden de
+Git, así que se corrige.
+
+Sobre el uso de asistencia de inteligencia artificial hay un documento aparte y
+más detallado: [`AI_USAGE.md`](AI_USAGE.md).
 
 ---
 
@@ -15,14 +25,25 @@ dependa de creernos.
 | | |
 | --- | --- |
 | Inicio del proyecto | **17 de agosto de 2026**, 09:16 |
-| Commits totales | **35** |
+| Commits totales | **116** |
 | Commits **anteriores** a las 17:00 del 27-nov-2026 | **32** |
-| Commits **posteriores** a las 17:00 | **3**, solo documentación |
-| Volumen acumulado | 42 522 líneas añadidas · 2 456 eliminadas · 227 archivos |
+| Commits **posteriores** a las 17:00 | **84** |
+| Volumen anterior al corte | 41 864 líneas añadidas · 2 289 eliminadas |
+| Volumen posterior al corte | 11 835 líneas añadidas · 1 484 eliminadas |
+| Volumen acumulado | 53 699 añadidas · 3 773 eliminadas · 310 archivos |
 
-**Todo el código de la aplicación, el esquema de base de datos y las pruebas
-son anteriores a las 17:00.** Lo posterior es el README de presentación y tres
-diagramas.
+Lo que sigue siendo cierto, y es la afirmación que este documento existe para
+sostener:
+
+> **Todo el núcleo de ACTA PRO —el recorrido completo de la reunión al acta
+> firmada, el esquema de base de datos, las políticas de seguridad y el banco de
+> pruebas— es anterior a las 17:00 del 27 de noviembre.** Son las 41 864 líneas
+> de la fila correspondiente, el 78 % del volumen añadido.
+
+Lo posterior al corte **no es solo documentación**, y conviene decirlo con
+claridad: son 84 commits que añaden la integración con el dispositivo PLAUD, el
+esqueleto de la aplicación intermediaria, la separación de niveles de prueba y
+varias correcciones. El detalle está en la sección 5.
 
 ---
 
@@ -30,10 +51,11 @@ diagramas.
 
 | | Commits | Qué tocaron |
 | --- | --- | --- |
-| Antes de las 17:00 | 32 | Aplicación, base de datos, pruebas, documentación técnica, despliegue |
-| Después de las 17:00 | 3 | `README.md` y tres archivos `docs/img/*.svg` |
+| Antes de las 17:00 | **32** | Aplicación, base de datos, pruebas, documentación técnica, despliegue |
+| Después de las 17:00 | **84** | Integración con PLAUD, niveles de prueba, correcciones y documentación |
 
-Los tres posteriores, sin omitir ninguno:
+Las tres primeras horas tras el corte sí fueron solo documentación, y son las
+que la primera versión de este documento enumeraba:
 
 | Hora | Commit | Qué hizo | Archivos |
 | --- | --- | --- | --- |
@@ -42,7 +64,7 @@ Los tres posteriores, sin omitir ninguno:
 | 20:51 | `b7c0f24` | Corrige el recuento de comprobaciones: decía 386 y la tabla suma 420 | `README.md` |
 
 Ninguno de los tres toca `src/`, `supabase/`, `tests/`, `scripts/` ni la
-configuración de despliegue.
+configuración de despliegue. **A partir de las 23:00 de esa misma noche, sí.**
 
 ---
 
@@ -81,18 +103,50 @@ Siete commits, entre las 06:25 y las 14:06:
 
 ---
 
-## 5. Asistencia de inteligencia artificial
+## 5. Qué se hizo después de las 17:00
+
+Ochenta y cuatro commits, repartidos así por volumen de archivos tocados:
+`src/` (94), `docs/` (34), `tests/` (28), la raíz (27), `scripts/` (14),
+`connect/` (11), `supabase/` (5), `.github/` (2) y `netlify/` (1).
+
+Por temas, y sin omitir nada relevante:
+
+| Tema | Qué se añadió |
+| --- | --- |
+| **Investigación de PLAUD** | Capacidades reales del dispositivo y de su API, precios confirmados, licencia del SDK y los bloqueos, todo con su fuente oficial |
+| **Infraestructura de captura** | Máquina de estados de ocho estados con guardas en PostgreSQL, tablas `capture_sessions` y `capture_events`, contratos de siete eventos |
+| **Trece operaciones HTTP** | El contrato entre ACTA PRO y su aplicación intermediaria, con idempotencia, aislamiento institucional y latido |
+| **Interfaz de captura** | Selector de tres fuentes —micrófono, PLAUD, archivo— que dice qué falta cuando una no está disponible |
+| **ACTA PRO Connect** | Esqueleto en Swift, **compilado y probado en macOS** mediante GitHub Actions: 26 pruebas, 0 fallos |
+| **Niveles de prueba** | Cuatro niveles separados y una verja que impide gastar crédito de proveedores sin autorización expresa |
+| **Proveedores simulados** | Para el acta y para la transcripción, rotulados en la respuesta, el evento, la auditoría y la base |
+| **Piloto real con el NotePin** | Puente local con la cuenta oficial de PLAUD, importación a almacenamiento privado y transcripción con Deepgram |
+| **Correcciones** | Siete fallos reales, entre ellos un posible cobro doble y un barrido que habría cerrado grabaciones en curso |
+
+Cuatro migraciones nuevas de base de datos, **aplicadas solo en local**. Nada de
+esto se ha fusionado a `main`: vive en `integracion/plaud` con su Pull Request
+abierto para revisión.
+
+El banco de pruebas pasó de 420 a **más de 600 comprobaciones**, y ninguna
+consume crédito de ningún proveedor externo.
+
+---
+
+## 6. Asistencia de inteligencia artificial
 
 El historial registra co-autoría con un asistente de IA (`Co-Authored-By:
-Claude`) en los commits donde la hubo. No se ha retirado esa marca de ningún
-commit, y es visible para cualquiera que lea el historial.
+Claude Opus 5`) en **52 de los 116 commits**. No se ha retirado esa marca de
+ninguno, y es visible para cualquiera que lea el historial.
 
 Se declara aquí porque está en el repositorio: omitirlo en este documento y
 dejarlo en los commits sería la peor combinación posible.
 
+El alcance exacto —en qué se usó, qué decidió una persona, qué reglas se le
+impusieron y **qué salió mal**— está en [`AI_USAGE.md`](AI_USAGE.md).
+
 ---
 
-## 6. Cómo comprobarlo usted mismo
+## 7. Cómo comprobarlo usted mismo
 
 Historial completo con fecha y hora:
 
@@ -116,9 +170,21 @@ Ver exactamente qué archivos tocó lo posterior al corte:
 git log --after='2026-11-27 17:00' --name-only --pretty=format:'%h %ad %s' --date=format:'%H:%M'
 ```
 
+Cuánto volumen hay a cada lado de la línea:
+
+```powershell
+git log --before='2026-11-27 17:00' --pretty=tformat: --numstat
+```
+
+Cuántos commits declaran co-autoría de IA:
+
+```powershell
+git log --grep="Co-Authored-By: Claude" -i --oneline | Measure-Object -Line
+```
+
 ---
 
-## 7. Lo que **no** se ha hecho
+## 8. Lo que **no** se ha hecho
 
 Conviene decirlo explícitamente, porque son las maniobras que invalidarían
 cualquier declaración:
@@ -137,7 +203,7 @@ real. No eliminó trabajo de nadie.
 
 ---
 
-## 8. Sobre la aceptación del proyecto
+## 9. Sobre la aceptación del proyecto
 
 Este documento **no declara que el proyecto cumpla ninguna base ni reglamento
 concreto**, porque quienes lo escribimos no los tenemos delante.

@@ -69,7 +69,7 @@ export function ConsentPanel({
         <CardHeader>
           <CardTitle>Registro de consentimiento</CardTitle>
           <CardDescription>
-            El micrófono permanece bloqueado hasta que todas las personas presentes acepten.
+            Registra la decisión de cada participante. Cuando todos acepten, podrás elegir la fuente de audio para esta reunión.
           </CardDescription>
         </CardHeader>
         <CardBody>

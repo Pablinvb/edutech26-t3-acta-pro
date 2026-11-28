@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 
+import { ButtonLink } from "@/components/ui/button";
+import { hasReached } from "@/lib/meeting-state";
+import { proveedorConfigurado } from "@/lib/anthropic/provider";
 import { Alert } from "@/components/ui/alert";
 import { MeetingHeader } from "@/components/meeting-header";
 import { SpeakersForm } from "@/app/(app)/meetings/[id]/speakers/speakers-form";
@@ -11,6 +14,18 @@ export default async function SpeakersPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const { session, detail } = await loadMeeting(id);
   requireStage(detail, "processing");
+
+  if (hasReached(detail.meeting.status, "approved")) {
+    return (
+      <div className="space-y-8">
+        <MeetingHeader detail={detail} current="speakers" />
+        <Alert tone="verified" title="El acta ya está aprobada">
+          <p>La transcripción y la asignación de hablantes corresponden al acta aprobada.</p>
+          <ButtonLink href={`/meetings/${id}/minutes`} className="mt-3">Revisar acta aprobada</ButtonLink>
+        </Alert>
+      </div>
+    );
+  }
 
   const segments = await session.repository.listSegments(id);
   const labels = [...new Set(segments.map((segment) => segment.speaker_label))].sort();
@@ -39,7 +54,7 @@ export default async function SpeakersPage({ params }: { params: Promise<{ id: s
           No se guardaron intervenciones para esta reunión. Vuelva al paso de grabación e intente de nuevo.
         </Alert>
       ) : (
-        <SpeakersForm meetingId={id} speakers={samples} participants={detail.participants} />
+        <SpeakersForm usesClaude={proveedorConfigurado() === "anthropic"} meetingId={id} speakers={samples} participants={detail.participants} />
       )}
     </div>
   );

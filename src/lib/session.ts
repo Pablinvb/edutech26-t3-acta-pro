@@ -1,3 +1,5 @@
+import { createClient } from "@supabase/supabase-js";
+import { SupabaseRepository } from "@/lib/data/supabase-repository";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -5,7 +7,7 @@ import { getRepository } from "@/lib/data";
 import type { Repository } from "@/lib/data/repository";
 import { getEnv } from "@/lib/env";
 import { resolveDataMode } from "@/lib/data/mode";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { DEMO_TEACHER_ID } from "@/lib/demo/seed-data";
 import type { Institution, Profile } from "@/lib/types";
 
@@ -40,13 +42,16 @@ export async function getSession(): Promise<Session | null> {
   const resolved = await resolveProfileId();
   if (!resolved) return null;
 
-  const repository = await getRepository();
-  const profile = await repository.getProfile(resolved.id);
+  return cargarPerfil(resolved.id, resolved.mode, await getRepository());
+}
+
+async function cargarPerfil(id: string, mode: Session["mode"], repository: Repository): Promise<Session | null> {
+  const profile = await repository.getProfile(id);
   if (!profile) return null;
   const institution = await repository.getInstitution(profile.institution_id);
   if (!institution) return null;
 
-  return { profile, institution, mode: resolved.mode, repository };
+  return { profile, institution, mode, repository };
 }
 
 /** Para páginas: redirige a /login cuando no hay sesión. */
@@ -64,7 +69,22 @@ export class UnauthorizedError extends Error {
 }
 
 /** Para rutas de API: lanza en vez de redirigir. */
-export async function requireApiSession(): Promise<Session> {
+export async function requireApiSession(request?: Request): Promise<Session> {
+  const header = request?.headers.get("authorization");
+  if (header !== undefined && header !== null) {
+    const token = /^Bearer ([^\s]+)$/i.exec(header)?.[1];
+    const env = getEnv();
+    if (!token || !env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) throw new UnauthorizedError();
+    const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { data, error } = await db.auth.getUser(token);
+    if (error || !data.user) throw new UnauthorizedError();
+    const session = await cargarPerfil(data.user.id, "supabase", new SupabaseRepository(db, createSupabaseAdminClient()));
+    if (!session) throw new UnauthorizedError();
+    return session;
+  }
   const session = await getSession();
   if (!session) throw new UnauthorizedError();
   return session;

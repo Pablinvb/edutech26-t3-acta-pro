@@ -3,22 +3,34 @@ import { createHash } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-import { leerMontaje, sembrarTranscripcion } from "./fixture";
+import { leerMontaje, sembrarCodigoDeFirma, sembrarTranscripcion } from "./fixture";
 
 /**
- * Recorrido funcional completo contra Supabase local y Anthropic real.
+ * Recorrido funcional completo contra Supabase local.
  *
  * Qué prueba este y no el de demostración: que la aplicación funciona contra
- * Postgres, el bucket y el modelo de verdad. El de demostración usa un
- * repositorio en memoria, de modo que no puede ver una consulta que el esquema
- * dejó de admitir, un permiso retirado ni un modelo que tarda más de lo que
- * dura la función.
+ * Postgres y el bucket de verdad. El de demostración usa un repositorio en
+ * memoria, de modo que no puede ver una consulta que el esquema dejó de
+ * admitir, un permiso retirado ni una función que tarda más de lo que dura.
  *
- * Un paso **no** pasa por la interfaz y conviene decirlo: la transcripción se
- * siembra en la base. El navegador no puede hablar por un micrófono, y el botón
- * de transcripción de demostración está desactivado a propósito con
- * `DEMO_MODE=false`. Todo lo demás se hace pulsando.
+ * ## Quién redacta el borrador depende del nivel
+ *
+ * Por omisión, el proveedor **simulado**: no cuesta dinero y pasa por el mismo
+ * endurecimiento del esquema que el real. Con `ACTA_ALLOW_PAID_TESTS=1` se usa
+ * Anthropic de verdad y se comprueba, además, la integración con el servicio.
+ *
+ * El recorrido es el mismo en los dos casos, incluido el despacho del trabajo
+ * en segundo plano. Lo único que cambia es lo que se afirma sobre el generador
+ * al final del paso 6.
+ *
+ * ## Un paso no pasa por la interfaz, y conviene decirlo
+ *
+ * La transcripción se siembra en la base. El navegador no puede hablar por un
+ * micrófono, y el botón de transcripción de demostración está desactivado a
+ * propósito con `DEMO_MODE=false`. Todo lo demás se hace pulsando.
  */
+const PAGADO = process.env.ACTA_ALLOW_PAID_TESTS === "1";
+const GENERADOR_ESPERADO = PAGADO ? "anthropic" : "demo";
 
 const datos = leerMontaje();
 const admin = createClient(datos.apiUrl, datos.serviceKey, { auth: { persistSession: false } });
@@ -35,7 +47,7 @@ async function dibujarFirma(page: Page, canvas: Locator) {
   await page.mouse.up();
 }
 
-test("recorrido completo contra Supabase local y Anthropic real", async ({ page }) => {
+test("recorrido completo contra Supabase local", async ({ page }) => {
   let meetingId = "";
   let minutesId = "";
   let documentId = "";
@@ -101,15 +113,29 @@ test("recorrido completo contra Supabase local y Anthropic real", async ({ page 
     await expect(page.getByText("Asignación guardada.")).toBeVisible();
 
     await page.getByRole("button", { name: "Generar borrador con IA" }).click();
-    // Es una llamada real al modelo: se le da margen, pero no infinito.
+    // Con proveedor real es una llamada al modelo y se le da margen; con el
+    // simulado es inmediato. El mismo plazo sirve para los dos.
     await expect(page.getByText("BORRADOR", { exact: true })).toBeVisible({ timeout: 90_000 });
     await expect(page.getByRole("heading", { name: "Acuerdos" })).toBeVisible();
 
-    const { data } = await admin.from("minutes").select("id, generator").eq("meeting_id", meetingId).single();
+    const { data } = await admin
+      .from("minutes")
+      .select("id, generator, model")
+      .eq("meeting_id", meetingId)
+      .single();
     minutesId = data!.id as string;
-    // La prueba vale si el acta la escribió el modelo, no el generador
-    // determinístico de demostración.
-    expect(data!.generator).toBe("anthropic");
+
+    // Esto es lo que impide que el recorrido pase por el motivo equivocado. El
+    // generador guardado tiene que corresponder al nivel con el que se ejecutó:
+    // si el modo gratuito registrara `anthropic`, significaria que se llamo al
+    // servicio y se gasto credito; si el modo pagado registrara `demo`,
+    // significaria que no se probo la integracion que se queria probar.
+    expect(data!.generator).toBe(GENERADOR_ESPERADO);
+    if (PAGADO) {
+      expect(data!.model).not.toBe("simulado-v1");
+    } else {
+      expect(data!.model).toBe("simulado-v1");
+    }
   });
 
   await test.step("7. editar el acta", async () => {
@@ -133,7 +159,7 @@ test("recorrido completo contra Supabase local y Anthropic real", async ({ page 
     await expect(page.getByRole("heading", { name: /Firmas manuscritas/ })).toBeVisible();
   });
 
-  await test.step("9. firmar", async () => {
+  await test.step("9. firmar con identidad verificada", async () => {
     const lienzos = page.getByRole("img", { name: /Área de firma/ });
     await expect(lienzos).toHaveCount(2);
     await dibujarFirma(page, lienzos.nth(0));
@@ -143,7 +169,17 @@ test("recorrido completo contra Supabase local y Anthropic real", async ({ page 
     const total = await casillas.count();
     for (let i = 0; i < total; i += 1) await casillas.nth(i).check();
 
-    await page.getByRole("button", { name: "Firmar y generar PDF" }).click();
+    // Con base real, firmar exige reautenticar a la docente y un codigo de seis
+    // digitos. El codigo se siembra porque su entrega va por Resend, que es un
+    // servicio externo sin equivalente local; lo que viene despues -la
+    // reautenticacion con la contrasena y `verify_signing_code`- es real.
+    await page.getByLabel("Contraseña docente").fill(datos.contrasena);
+    const codigo = await sembrarCodigoDeFirma(minutesId);
+    await page.getByLabel("Código del representante").fill(codigo);
+
+    const boton = page.getByRole("button", { name: "Firmar y generar PDF" });
+    await expect(boton).toBeEnabled();
+    await boton.click();
   });
 
   await test.step("10. el PDF queda generado con su huella", async () => {

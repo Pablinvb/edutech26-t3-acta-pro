@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:smoke": "vitest run --config vitest.smoke.config.mts",
+    "test:smoke": "node scripts/allow-paid-tests.mjs vitest run --config vitest.smoke.config.mts",
     "check:env": "tsx scripts/check-env.ts",
     "test:security": "node scripts/verify-security.mjs",
     "verify:security": "npm run typecheck && npm run lint && npm run test && npm run test:security && npm run test:concurrency && npm run test:integration",
@@ -23,7 +23,15 @@
     "verify:restore": "node scripts/verify-restore.mjs",
     "verify:remote": "vitest run --config vitest.remote.config.mts",
     "verify:deployment": "node scripts/verify-deployment.mjs",
-    "test:e2e:local": "playwright test --config playwright.local.config.ts"
+    "test:e2e:local": "playwright test --config playwright.local.config.ts",
+    "test:e2e:local:real": "node scripts/allow-paid-tests.mjs playwright test --config playwright.local.config.ts",
+    "test:paid": "npm run test:smoke && npm run test:e2e:local:real",
+    "test:free": "npm run test && npm run test:integration && npm run test:e2e && npm run test:e2e:local",
+    "plaud:diagnostico": "node scripts/plaud-diagnostico.mjs",
+    "plaud:import:cli": "node scripts/plaud-cli-import.mjs",
+    "test:plaud:cli": "node --test tests/unit/plaud-cli-import.test.mjs",
+    "plaud:cloud:bridge": "node scripts/plaud-cloud-bridge.mjs",
+    "test:plaud:bridge": "node --test tests/unit/plaud-cloud-bridge.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
