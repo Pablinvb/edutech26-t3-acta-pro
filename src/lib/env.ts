@@ -66,6 +66,21 @@ const envSchema = z.object({
    */
   ANTHROPIC_MAX_TOKENS: z.coerce.number().int().positive().max(64_000).optional().default(6_000),
 
+  /**
+   * PLAUD, opcional. Sin estas credenciales el dispositivo simplemente no es
+   * una fuente disponible y Deepgram sigue siendo la única: la aplicación no
+   * cambia de comportamiento por el hecho de que falten.
+   *
+   * Se obtienen solicitando acceso de socio en dev.plaud.ai; no hay alta
+   * automática. Detalle en docs/INTEGRACION_PLAUD.md.
+   */
+  PLAUD_CLIENT_ID: nonEmpty,
+  PLAUD_CLIENT_API_KEY: nonEmpty,
+  PLAUD_API_BASE_URL: z
+    .string()
+    .optional()
+    .default("https://platform-us.plaud.ai/developer/api"),
+
   RESEND_API_KEY: nonEmpty,
   EMAIL_FROM: nonEmpty,
 
