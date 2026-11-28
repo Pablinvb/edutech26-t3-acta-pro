@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -209,6 +209,95 @@ export async function sembrarTranscripcion(reunion: string) {
   }
 
   return filas.length;
+}
+
+/**
+ * Siembra el reto de verificación de firma con un código conocido.
+ *
+ * ## Por qué hace falta
+ *
+ * Firmar exige dos cosas: la contraseña de la docente y un código de seis
+ * dígitos que la aplicación envía al correo del representante. El código se
+ * guarda **con sal y HMAC**, nunca en claro, de modo que una prueba no puede
+ * leerlo de la base: eso es correcto y no se toca.
+ *
+ * Y el envío va por Resend, que es un servicio externo sin equivalente local.
+ * Sin `RESEND_API_KEY`, `issueCode` responde 503 y el recorrido no puede pasar
+ * de la pantalla de firmas.
+ *
+ * ## Qué se salta exactamente, y qué no
+ *
+ * Se salta **solo la entrega del correo**. Se escribe el mismo reto que
+ * escribiría `issueCode` -misma sal, mismo HMAC, misma caducidad- y se
+ * devuelve el código en claro para que el navegador lo teclee. A partir de ahí
+ * **todo es real**: la reautenticación de la docente con su contraseña, la
+ * llamada a `verify_signing_code`, el contador de intentos y la firma.
+ *
+ * Es el mismo criterio que con la transcripción: el recorrido no puede hablar
+ * por un micrófono ni recibir un correo, así que esas dos cosas se siembran y
+ * se dice que se sembraron. Lo demás se hace pulsando.
+ */
+export async function sembrarCodigoDeFirma(minutesId: string): Promise<string> {
+  const { apiUrl, serviceKey } = pilaLocal();
+  const admin: SupabaseClient = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+
+  const acta = await admin
+    .from("minutes")
+    .select("id,version,meeting_id,status")
+    .eq("id", minutesId)
+    .single();
+  if (acta.error) throw new Error(`acta para el codigo: ${acta.error.message}`);
+  if (acta.data.status !== "approved") {
+    // Si el acta no esta aprobada, `issueCode` tampoco emitiria codigo. Fallar
+    // aqui con un motivo claro es mejor que sembrar un reto que la aplicacion
+    // va a rechazar despues por otra razon.
+    throw new Error(`el acta esta en ${acta.data.status} y el codigo exige "approved"`);
+  }
+
+  const reunion = await admin
+    .from("meetings")
+    .select("teacher_id")
+    .eq("id", acta.data.meeting_id)
+    .single();
+  if (reunion.error) throw new Error(`reunion: ${reunion.error.message}`);
+
+  const participantes = await admin
+    .from("meeting_participants")
+    .select("participant_ref_id,participant_type")
+    .eq("meeting_id", acta.data.meeting_id)
+    .eq("participant_type", "representative");
+  const representante = participantes.data?.[0]?.participant_ref_id as string | undefined;
+  if (!representante) throw new Error("la reunion no tiene representante identificable");
+
+  const correo = await admin
+    .from("representatives")
+    .select("email")
+    .eq("id", representante)
+    .single();
+
+  const codigo = randomInt(1_000_000).toString().padStart(6, "0");
+  const sal = randomUUID();
+  // Misma formula que `src/lib/signing-code.ts`. Si alla cambiara, esto
+  // dejaria de verificar y el recorrido fallaria, que es lo que debe pasar.
+  const hash = createHmac("sha256", serviceKey)
+    .update("acta/otp/" + sal + "/" + codigo)
+    .digest("hex");
+
+  const { error } = await admin.from("signing_challenges").upsert({
+    minutes_id: minutesId,
+    version: acta.data.version,
+    actor_id: reunion.data.teacher_id,
+    representative_id: representante,
+    email: String(correo.data?.email ?? "").trim().toLowerCase(),
+    salt: sal,
+    code_hash: hash,
+    verified: false,
+    attempts: 0,
+    expires_at: new Date(Date.now() + 600_000).toISOString(),
+  });
+  if (error) throw new Error(`reto de firma: ${error.message}`);
+
+  return codigo;
 }
 
 export async function desmontar() {
