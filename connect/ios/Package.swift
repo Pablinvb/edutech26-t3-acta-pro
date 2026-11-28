@@ -34,5 +34,18 @@ let package = Package(
     ],
     targets: [
         .target(name: "ActaProConnect", path: "ActaProConnect"),
+        // Las pruebas comprueban lo que se puede comprobar sin SDK y sin
+        // aparato: la máquina de estados, las rutas, la forma del JSON que
+        // manda el servidor y que `DeviceBridge` se pueda implementar.
+        //
+        // El doble del dispositivo vive aquí, en el objetivo de pruebas, y no
+        // en la biblioteca. Si estuviera allá acabaría usándose por accidente
+        // desde la aplicación, y una pantalla enseñaría un aparato que no
+        // existe.
+        .testTarget(
+            name: "ActaProConnectTests",
+            dependencies: ["ActaProConnect"],
+            path: "Tests/ActaProConnectTests"
+        ),
     ]
 )
