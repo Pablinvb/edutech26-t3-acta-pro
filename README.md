@@ -54,10 +54,35 @@ Acta Pro está dirigido principalmente a **docentes y tutores de instituciones e
 | Instituciones educativas | Cliente objetivo del modelo de suscripción | Reducir carga administrativa y estandarizar procesos de reuniones. |
 | Estudiantes | Beneficiarios indirectos, no usuarios del MVP | Recibir acompañamiento y seguimiento oportuno de los acuerdos educativos. |
 
-**Segmento inicial propuesto:** instituciones escolares con reuniones periódicas entre docentes y familias y procesos de documentación manual o dispersa. El perfil es una hipótesis de segmentación que se deberá contrastar con entrevistas y pilotos; no supone que todos los centros tengan las mismas necesidades. El MVP está orientado al docente; no se afirma que existan paneles específicos para familias o directivos.
+**Segmento inicial propuesto:** instituciones escolares con reuniones periódicas entre docentes y familias y procesos de documentación manual o dispersa. La encuesta docente aporta evidencia inicial de aceptación en el grupo estudiado; la segmentación comercial y las necesidades de otros actores deberán contrastarse con entrevistas y pilotos; no supone que todos los centros tengan las mismas necesidades. El MVP está orientado al docente; no se afirma que existan paneles específicos para familias o directivos.
 
 
 **¿Qué investigamos?** Analizamos cómo se coordinan, documentan y supervisan las reuniones entre docentes y familias. La revisión documental se apoya en el estudio [TALIS 2024 de la OCDE](https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/thriving-in-teaching_340c1305.html) sobre trabajo y bienestar docente, las orientaciones de [UNESCO](https://www.unesco.org/en/articles/guidance-generative-ai-education-and-research) y [NIST](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) para un uso responsable de la IA y la [SPDP de Ecuador](https://www.spdp.gob.ec/docs/proteccion-de-datos-personales/general/consentimiento/) en materia de consentimiento y protección de datos.
+
+### Investigación de mercado con docentes · Validación de aceptación inicial
+
+En noviembre de 2026, el equipo documentó una encuesta descriptiva dirigida a la planta docente completa de Primaria y Secundaria (83 docentes), mediante dos preguntas cerradas (Sí/No). El objetivo fue conocer la aceptación de un agente IA como asistente administrativo para gestionar la agenda de reuniones y elaborar actas, así como la percepción de intrusión en la agenda académica. Respondieron 55 docentes (66,3 % de la planta); la fecha exacta y la modalidad de aplicación están pendientes de completar en el informe. No hubo muestreo aleatorio.
+
+| Indicador | Primaria | Secundaria | Total |
+| --- | ---: | ---: | ---: |
+| Población docente | 38 | 45 | 83 |
+| Respondieron | 22 | 33 | 55 |
+| Participación | 57,9 % | 73,3 % | 66,3 % |
+| Aceptarían el agente IA | 22/22 (100 %) | 33/33 (100 %) | **55/55 (100 %)** |
+| Lo consideran intrusivo | 0/22 (0 %) | 0/33 (0 %) | **0/55 (0 %)** |
+| No respondieron | 16 | 12 | 28 |
+
+**Hallazgos:** todos los respondientes de ambos niveles aceptarían la propuesta y ninguno la considera intrusiva en el manejo de su agenda académica. El informe registra un intervalo exacto de Clopper–Pearson al 95 % de 93,5–100 % para aceptación y 0–6,5 % para intrusión entre respondientes, bajo los supuestos del análisis; estos intervalos no corrigen el sesgo de no respuesta. La diferencia de participación por nivel no fue estadísticamente significativa (Fisher, p = 0,17).
+
+**Implicaciones para Acta Pro:** existe apertura declarada hacia el agente como asistente administrativo. El diseño debe mantener la autonomía docente (revisión y aprobación del acta), la transparencia sobre grabación y datos, y el acompañamiento durante la implementación. El informe interpreta los resultados como aceptación temprana desde los marcos de cambio emocional y ADKAR; no se midieron emociones ni motivos de aceptación directamente.
+
+**Límites de la evidencia:** 28 docentes (33,7 %) no respondieron; su opinión es desconocida. La aceptación confirmada corresponde al 66,3 % de la planta completa. La encuesta mide intención declarada, no uso real, disposición a pagar ni ahorro de tiempo; solo incluye docentes y no evalúa específicamente la aceptación de grabaciones, el tratamiento de datos o los costos. El informe advierte posibles sesgos de deseabilidad social y redacción favorable. No se generalizan los resultados a todas las instituciones.
+
+**Siguientes pasos:** contactar a quienes no respondieron, ampliar el cuestionario con escalas de utilidad, facilidad, confianza y comodidad con la grabación, incorporar preguntas abiertas y recoger las perspectivas de familias, Mentoría, Planificación y Auditoría, y Dirección Académica. En el piloto, medir actas generadas, minutos por acta y uso sostenido a los 30, 60 y 90 días.
+
+> En una encuesta a la planta docente, 55 de 55 docentes que respondieron (66,3 % de la planta) aceptarían un agente IA como asistente administrativo y ninguno lo considera intrusivo en su agenda académica.
+
+**Fuente primaria:** [Informe Investigación Mercado - Docentes (DOCX)](Informe%20Investigacio%CC%81n%20Mercado%20-%20Docentes.docx) — informe completo, ficha técnica, resultados, análisis estadístico, aceptación emocional, limitaciones y recomendaciones.
 
 **Flujo AS-IS (proceso tradicional):** solicitud de cita por mensajes → revisión manual del horario → reunión con toma simultánea de notas → redacción y firma del acta → archivo y seguimiento manual. **Problema identificado:** múltiples tareas administrativas y dificultad para concentrar los acuerdos y sus responsables en un solo recorrido.
 
