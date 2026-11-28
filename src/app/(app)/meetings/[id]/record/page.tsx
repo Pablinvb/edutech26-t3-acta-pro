@@ -4,10 +4,12 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { MeetingHeader } from "@/components/meeting-header";
 import { ConsentPanel } from "@/app/(app)/meetings/[id]/record/consent-panel";
-import { Recorder } from "@/app/(app)/meetings/[id]/record/recorder";
+import { CaptureSource } from "@/app/(app)/meetings/[id]/record/capture-source";
 import { loadMeeting, requireStage } from "@/app/(app)/meetings/[id]/meeting-context";
+import { estadoDeVinculacion } from "@/lib/capture/devices";
 import { isDeepgramConfigured, isDemoMode } from "@/lib/env";
 import { hasReached } from "@/lib/meeting-state";
+import { capturaDisponible } from "@/lib/transcription/sources";
 
 export const metadata: Metadata = { title: "Consentimiento y grabación" };
 
@@ -41,8 +43,16 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
           <Alert tone="verified" title="Consentimiento registrado">
             Todas las personas presentes autorizaron la grabación. Puede habilitar el micrófono.
           </Alert>
-          <Recorder
+          {/*
+            La disponibilidad se calcula en el servidor, que es el único que
+            sabe si hay credenciales. Mandarla como propiedad evita que el
+            cliente tenga que preguntarla y, sobre todo, evita que pueda
+            fingirla.
+          */}
+          <CaptureSource
             meetingId={id}
+            fuentes={capturaDisponible()}
+            vinculacion={estadoDeVinculacion()}
             liveTranscriptionAvailable={isDeepgramConfigured()}
             demoModeAvailable={isDemoMode()}
           />
