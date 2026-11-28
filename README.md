@@ -13,7 +13,7 @@ acta objetivo, editable, firmado y trazable.
 > documento depende de las políticas de la institución y de la normativa
 > aplicable.
 
-[Problema](#problema) · [Solución](#solución) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura-del-mvp)
+[Problema](#problema) · [Solución](#solución) · [Cómo funciona](#cómo-funciona) · [Evidencias](#evidencias-de-validación-funcional) · [Arquitectura](#arquitectura-del-mvp)
 
 ## Problema
 
@@ -104,6 +104,36 @@ flowchart LR
 ![Del consentimiento al seguimiento, con las etapas de revisión, firma y archivo](docs/img/flujo-acta.svg)
 
 </details>
+
+## Evidencias de validación funcional
+
+### Prueba 01 – Simulación de reunión con representante legal (SIM-001)
+
+**Fecha:** 28 de noviembre de 2026. **Estado:** evidencia manual obtenida; comparación digital pendiente.
+
+Se simuló una reunión de seguimiento académico en Ciencias Naturales para comparar la elaboración tradicional del acta con el flujo propuesto por Acta Pro. Esta validación de uso complementa las pruebas técnicas del MVP y no equivale a un piloto con estudiantes reales.
+
+#### Evidencia 1.1 – Acta manual (AS-IS)
+
+Se completó un acta física de dos páginas. El registro fotográfico muestra datos generales, motivo, antecedentes, desarrollo, tres compromisos con responsables y fechas límite, y registro de asistencia y firmas. La hora de cierre no consta en el documento.
+
+Las dos fotografías están disponibles en poder del equipo; su incorporación al repositorio queda pendiente de anonimización y carga. No se publicarán firmas ni datos personales identificables.
+
+#### Evidencia 1.2 – Acta digital (TO-BE)
+
+Pendiente de documentar el procesamiento del mismo escenario en Acta Pro, la revisión humana del borrador y el seguimiento de compromisos.
+
+#### Evidencia 1.3 – Resultados comparativos
+
+| Indicador | AS-IS | TO-BE |
+| --- | --- | --- |
+| Acta de reunión | Elaborada manualmente | Pendiente de evidencia |
+| Acuerdos registrados | 3 | Pendiente de verificar |
+| Tiempo de elaboración | Pendiente de registrar | Pendiente de medir |
+| Integridad y exactitud | Pendiente de evaluación comparativa | Pendiente de evaluación |
+| Ahorro de tiempo | No calculado | No calculado |
+
+Se medirá el tiempo de documentación con el mismo criterio de inicio y fin en ambos métodos. No se atribuyen ahorros medidos a esta prueba hasta completar la comparación.
 
 ## Bitácora del proyecto
 
