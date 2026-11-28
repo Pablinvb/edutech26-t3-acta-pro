@@ -56,7 +56,7 @@ export function SpeakersForm({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ meetingId }),
       });
-      const payload = (await response.json().catch(() => ({}))) as { error?: string; jobId?: string; state?: string; dispatchToken?: string };
+      const payload = (await response.json().catch(() => ({}))) as { error?: string; jobId?: string; state?: string; dispatchToken?: string; dispatchPath?: string };
       if (!response.ok) throw new Error(payload.error ?? "No se pudo generar el borrador.");
       if (payload.jobId) {
         const params = new URLSearchParams({ meetingId, jobId: payload.jobId });
@@ -65,8 +65,12 @@ export function SpeakersForm({
         let lastDispatch = 0;
         while (state && ["queued","reserved","running","generated"].includes(state)) {
           if ((state === "queued" || state === "generated") && Date.now() - lastDispatch > 60_000) {
-            // La petición del navegador conserva la protección privada del sitio.
-            const launched = await fetch("/.netlify/functions/minutes-background", {
+            // La ruta la decide el servidor y viene en la respuesta: en el
+            // sitio desplegado es la funcion de Netlify, y en una pila local
+            // puede ser el ejecutor local, que corre el mismo manejador. El
+            // navegador no la adivina ni prueba una y luego otra.
+            // La peticion del navegador conserva la proteccion privada del sitio.
+            const launched = await fetch(payload.dispatchPath ?? "/.netlify/functions/minutes-background", {
               method:"POST", headers:{"X-Acta-Job":payload.dispatchToken!}, body:payload.jobId,
             });
             if (launched.status !== 202) throw new Error("Netlify no aceptó el trabajo. Puede reanudarlo desde esta pantalla.");

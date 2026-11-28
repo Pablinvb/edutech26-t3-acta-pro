@@ -20,10 +20,28 @@ export function dispatchToken(jobId: string) {
     .digest("hex");
 }
 
+/** La ruta de Netlify, que es la única que existe en el sitio desplegado. */
+export const RUTA_FONDO_NETLIFY = "/.netlify/functions/minutes-background";
+
+/** El ejecutor local, que solo existe con `ACTA_LOCAL_JOB_RUNNER` activada. */
+export const RUTA_FONDO_LOCAL = "/api/dev/minutes-background";
+
+/**
+ * Dónde tiene que despachar el cliente.
+ *
+ * Lo decide el servidor y viaja en la respuesta de `enqueue`, en lugar de que
+ * el navegador pruebe una ruta y, si da 404, pruebe la otra. El servidor sabe
+ * cómo está configurado; el navegador tendría que adivinarlo, y un 404 puede
+ * significar muchas cosas además de «esta ruta no existe aquí».
+ */
+export function rutaDeDespacho(): string {
+  return getEnv().ACTA_LOCAL_JOB_RUNNER ? RUTA_FONDO_LOCAL : RUTA_FONDO_NETLIFY;
+}
+
 export async function dispatch(jobId: string) {
   const origin = process.env.DEPLOY_URL || getEnv().NEXT_PUBLIC_APP_URL;
   const response = await fetch(
-    new URL("/.netlify/functions/minutes-background", origin),
+    new URL(rutaDeDespacho(), origin),
     {
       method: "POST",
       headers: { "X-Acta-Job": dispatchToken(jobId) },
@@ -65,5 +83,6 @@ export async function enqueue(
     jobId: data.id,
     state: data.state,
     dispatchToken: dispatchToken(data.id),
+    dispatchPath: rutaDeDespacho(),
   };
 }
