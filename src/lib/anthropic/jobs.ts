@@ -34,8 +34,18 @@ export const RUTA_FONDO_LOCAL = "/api/dev/minutes-background";
  * cómo está configurado; el navegador tendría que adivinarlo, y un 404 puede
  * significar muchas cosas además de «esta ruta no existe aquí».
  */
+export function ejecutorLocalHabilitado(): boolean {
+  const env = getEnv();
+  // La pila local de ACTA PRO es un entorno cerrado de desarrollo.
+  // No basta con una variable en un despliegue remoto para abrir el ejecutor.
+  const desarrolloLocal = env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188" &&
+    env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321";
+  return desarrolloLocal || (env.ACTA_LOCAL_JOB_RUNNER &&
+    env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321");
+}
+
 export function rutaDeDespacho(): string {
-  return getEnv().ACTA_LOCAL_JOB_RUNNER ? RUTA_FONDO_LOCAL : RUTA_FONDO_NETLIFY;
+  return ejecutorLocalHabilitado() ? RUTA_FONDO_LOCAL : RUTA_FONDO_NETLIFY;
 }
 
 export async function dispatch(jobId: string) {
