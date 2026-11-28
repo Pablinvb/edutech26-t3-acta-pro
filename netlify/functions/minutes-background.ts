@@ -5,7 +5,7 @@ import {
   dispatchToken,
   generationFingerprint,
 } from "../../src/lib/anthropic/jobs";
-import { generateMinutesWithAnthropic } from "../../src/lib/anthropic/generate-minutes";
+import { generadorRegistrado, generarBorrador } from "../../src/lib/anthropic/provider";
 import { ApiError } from "../../src/lib/api/error";
 
 export default async function handler(request: Request) {
@@ -59,18 +59,20 @@ export default async function handler(request: Request) {
       .maybeSingle();
     if (reservation.error || !reservation.data) return;
     submitted = true;
-    const result = await generateMinutesWithAnthropic(
-      detail,
-      segments,
-      speakers,
-      600_000,
-    );
+    // El proveedor lo decide `src/lib/anthropic/provider.ts`, no esta
+    // funcion: asi el recorrido de pruebas ejercita este mismo manejador con
+    // el proveedor simulado, sin un camino paralelo que no sea el real.
+    const result = await generarBorrador(detail, segments, speakers, 600_000);
     const saved = await db
       .from("generation_jobs")
       .update({
         state: "generated",
         result: result.minutes,
         model: result.model,
+        // El acta guardada tiene que decir quien la escribio de verdad:
+        // `finish_generation` copia este valor en lugar de dar por hecho
+        // que fue Anthropic.
+        generator: generadorRegistrado(result.proveedor),
         touched_at: new Date().toISOString(),
       })
       .eq("id", id)

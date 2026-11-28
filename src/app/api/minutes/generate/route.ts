@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireApiSession, requireMeetingAccess } from "@/lib/session";
 import { ApiError, checkRateLimit, readJson, toErrorResponse } from "@/lib/api/http";
 import { getEnv, isAnthropicConfigured } from "@/lib/env";
-import { generateMinutesWithAnthropic } from "@/lib/anthropic/generate-minutes";
+import { generadorRegistrado, generarBorrador, proveedorConfigurado } from "@/lib/anthropic/provider";
 import { enqueue, generationFingerprint } from "@/lib/anthropic/jobs";
 import { generateDemoMinutes } from "@/lib/demo/demo-minutes";
 import { assertTransition } from "@/lib/meeting-state";
@@ -45,7 +45,11 @@ export async function POST(request: Request) {
         .map((participant) => [participant.speaker_label!, participant.display_name]),
     );
 
-    if (session.mode === "supabase" && isAnthropicConfigured()) {
+    // La cola se usa cuando hay base real y hay con qué generar. El proveedor
+    // simulado tambien va por la cola: asi el recorrido de pruebas ejercita el
+    // mismo camino que produccion, incluida la funcion de fondo.
+    const simulado = proveedorConfigurado() === "simulado";
+    if (session.mode === "supabase" && (simulado || isAnthropicConfigured())) {
       const job = await enqueue(meetingId, session.institution.id, session.profile.id,
         generationFingerprint(detail, segments, speakerNames));
       return NextResponse.json(job, { status: 202 });
@@ -55,10 +59,10 @@ export async function POST(request: Request) {
     let generator: "anthropic" | "demo";
     let model: string | null;
 
-    if (isAnthropicConfigured(env)) {
-      const result = await generateMinutesWithAnthropic(detail, segments, speakerNames);
+    if (simulado || isAnthropicConfigured(env)) {
+      const result = await generarBorrador(detail, segments, speakerNames);
       content = result.minutes;
-      generator = "anthropic";
+      generator = generadorRegistrado(result.proveedor);
       model = result.model;
     } else {
       if (!env.DEMO_MODE) {
