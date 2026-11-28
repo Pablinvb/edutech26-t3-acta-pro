@@ -30,6 +30,14 @@ export async function proxy(request: NextRequest) {
   const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
     ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
     : "";
+  const chatWsUrl = process.env.NEXT_PUBLIC_CHAT_WS_URL || "http://127.0.0.1:8081";
+  let chatOrigins = "http://127.0.0.1:8081 ws://127.0.0.1:8081 http://localhost:8081 ws://localhost:8081";
+  try {
+    const parsed = new URL(chatWsUrl);
+    chatOrigins += ` ${parsed.origin} ws://${parsed.host} wss://${parsed.host}`;
+  } catch {
+    // ignore
+  }
   const policy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
@@ -37,7 +45,7 @@ export async function proxy(request: NextRequest) {
     "font-src 'self'",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
-    `connect-src 'self' wss://api.deepgram.com ${storageOrigin}`.trim(),
+    `connect-src 'self' wss://api.deepgram.com ${storageOrigin} ${chatOrigins}`.trim(),
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
