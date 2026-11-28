@@ -30,28 +30,46 @@ De ahí se sigue una consecuencia que conviene asumir antes de diseñar nada:
 Hace falta **una aplicación intermediaria nativa**. No es una preferencia de
 diseño, es la única vía que el SDK ofrece.
 
-## 2. El dispositivo: serie `880`, y no está en la tabla
+## 2. El dispositivo: serie `880`, y la documentación ahora excluye modelos
 
 **Comprobado el 2026-11-28: el número de serie empieza por `880`.**
 
-La documentación del SDK identifica los modelos soportados por el prefijo de
-serie, y solo enumera dos:
+El README del SDK identifica los modelos soportados por el prefijo de serie, y
+solo enumera dos:
 
 | Prefijo | Modelo documentado | ¿El suyo? |
 | --- | --- | --- |
-| `881` | Plaud **NotePro** | No |
+| `881` | Plaud **Note Pro** | No |
 | `882` | Plaud **NotePin S** | No |
 | `880` | **No aparece en la documentación** | **Sí** |
 
-Esto no significa que el dispositivo sea incompatible. Significa que **la
-documentación pública no lo cubre**, y que no hay forma de afirmar que el SDK
-lo reconozca sin preguntarlo o sin probarlo con credenciales.
+**Y hay algo peor que «no aparece».** Revisado el 2026-11-28 en
+`docs.plaud.ai/plaud-embedded/devices`, la documentación ya no se limita a
+enumerar lo soportado: enumera lo excluido, y dice literalmente que Plaud
+Embedded solo admite el Note Pro y el NotePin S, y que el **Plaud Note** y el
+**Plaud NotePin** no están soportados.
 
-Es, con diferencia, el bloqueo más importante de los que hay: si el `880` no
-está soportado por PLAUD Embedded, ninguna de las piezas construidas sirve para
-*ese* aparato —seguirían sirviendo para un `881` o `882`—.
+Es decir: hay cuatro dispositivos en la familia PLAUD y **dos están
+explícitamente fuera**, los que no llevan «Pro» ni «S».
 
-**Es la primera pregunta para PLAUD Developer**, antes incluso que el precio.
+Esa página **no publica prefijos de serie**, de modo que no se puede afirmar a
+qué modelo corresponde el `880`. Pero la pregunta se vuelve mucho más concreta,
+y conviene formularla así:
+
+> **¿El prefijo `880` corresponde a un Plaud Note o a un Plaud NotePin?**
+> Porque si es cualquiera de los dos, la respuesta ya está publicada y es «no».
+
+Sigue siendo, con diferencia, el bloqueo más importante. Las piezas construidas
+seguirían sirviendo para un `881` o un `882`; para *ese* aparato, quizá no.
+
+**Y hay una condición operativa que no había aparecido antes.** La documentación
+advierte, en `plaud-embedded/overview`, que cada dispositivo de un usuario solo
+puede estar vinculado a **una** aplicación.
+
+Un PLAUD vinculado a la app oficial no se puede vincular además a ACTA PRO
+Connect: habría que desvincularlo primero. Eso afecta a cómo se plantearía un
+piloto, porque quien ya use su aparato con la aplicación de PLAUD tendría que
+dejar de hacerlo.
 
 ## 3. ¿Entrega audio durante la grabación? No se puede afirmar
 
@@ -133,20 +151,46 @@ Se necesitan tres cosas distintas, y conviene no confundirlas:
 admite y son **opcionales**: sin ellas, la fuente simplemente no está
 disponible y nada cambia.
 
-## 6. Condiciones comerciales: es de pago, y el precio no es público
+## 6. Condiciones comerciales: hay nivel gratuito, y el precio SÍ es público
 
-> *«you pay for transcription usage and the number of connected devices»*
+**Corrección de lo que decía esta sección.** En la fase anterior escribí que
+PLAUD «es de pago y el precio no es público». Las dos mitades eran falsas, y lo
+eran porque no encontré la página de facturación, no porque no existiera.
 
-No hay tarifas publicadas en las páginas leídas. La FAQ sí aclara que **sus
-usuarios no necesitan una suscripción a la app de PLAUD** para usar el SDK.
+Revisado el 2026-11-28 en `docs.plaud.ai/plaud-embedded/billing`:
 
-Sobre licencias: la plantilla es Apache 2.0, pero *«The Plaud SDK binaries ...
-are proprietary and distributed under a separate license»*, y el texto de esa
-licencia no aparece. Las condiciones de redistribución y de marca **no se
-pudieron determinar**.
+| Concepto | Nivel gratuito | Después |
+| --- | --- | --- |
+| Dispositivos conectados | **50** | **15 USD por dispositivo y mes** |
+| Horas de transcripción | **300** | **0,28 USD por hora** |
 
-**Esto choca con la restricción de no contratar servicios.** Avanzar más allá
-de lo que hay hoy requiere una decisión suya con coste asociado.
+Dos detalles de la letra pequeña que importan:
+
+- **Las 300 horas se desbloquean al conectar el primer dispositivo**, no al
+  darse de alta. Así que no sirven para probar la API sin aparato.
+- «Dispositivos conectados» se mide como **el máximo de dispositivos conectados
+  en el mes**, no como un promedio. Un solo aparato de prueba cuenta como uno.
+- El cobro es a fin de mes, con siete días de gracia ante un fallo de pago.
+
+La página **no dice** si hace falta tarjeta para el nivel gratuito. Eso queda
+por confirmar.
+
+### Lo que esto cambia respecto a «no contratar servicios»
+
+Bastante. Un piloto de ACTA PRO con un dispositivo y unas decenas de horas de
+reuniones **cabe dentro del nivel gratuito**: 300 horas son muchas más reuniones
+escolares de las que tendría un piloto, y 50 dispositivos son muchos más de los
+que haría falta.
+
+Dicho de otra forma: el coste ya no es un bloqueo para probar. Sigue siendo una
+decisión suya si esto pasara de piloto a uso real, porque entonces los 15 USD
+por dispositivo y mes se multiplican por el número de docentes.
+
+Sobre licencias, la situación **no** ha cambiado: la plantilla es Apache 2.0,
+pero el propio archivo de licencia excluye los binarios del SDK —«proprietary
+and distributed under a separate license»— y el texto de esa licencia aparte no
+se ha podido encontrar. Las condiciones de redistribución y de marca siguen sin
+determinar.
 
 ## 7. Lo que sí está construido y probado
 
@@ -198,28 +242,34 @@ real.
 
 ## 8. Bloqueos, por orden de importancia
 
-1. **El modelo del dispositivo.** Su número de serie empieza por `880`, y ese
-   prefijo **no aparece en la tabla de modelos soportados**. Va primero porque
-   es el único que puede invalidar el resto: si el `880` no está soportado,
-   resolver los demás bloqueos no habilita *ese* aparato.
-2. **Credenciales de socio.** Sin aprobación de PLAUD no hay ninguna llamada
-   posible, ni para comprobar el punto anterior.
-3. **Coste.** Se paga por transcripción y por dispositivo conectado, sin precio
-   público. Requiere decisión suya.
-4. **Aplicación nativa.** No existe y no se puede sustituir desde la web. Su
-   diseño está en [ACTA_PRO_CONNECT.md](ACTA_PRO_CONNECT.md).
-5. **Forma de la respuesta.** Hasta ver una auténtica, el traductor funciona
+1. **El modelo del dispositivo.** El serie `880` no figura entre los
+   soportados, y la documentación ahora **excluye explícitamente** dos de los
+   cuatro modelos de la familia. Va primero porque es el único bloqueo que los
+   demás no resuelven: conseguir credenciales no hace compatible un aparato que
+   la documentación declara fuera.
+2. **Credenciales de socio.** Sin aprobación no hay ninguna llamada posible, ni
+   para comprobar el punto anterior.
+3. **Aplicación nativa.** No existe. Su diseño está en
+   [ACTA_PRO_CONNECT.md](ACTA_PRO_CONNECT.md) y el esqueleto en
+   [`connect/`](../connect/README.md).
+4. **Forma de la respuesta.** Hasta ver una auténtica, el traductor funciona
    sobre una suposición declarada.
+5. **Vinculación exclusiva.** Un dispositivo solo puede estar atado a una
+   aplicación, así que habría que desvincularlo de la app de PLAUD.
 6. **Transcripción en vivo.** No documentada. Si es un requisito, hoy solo la
    cubre Deepgram.
+
+**El coste ya no está en esta lista**, y antes sí estaba. El nivel gratuito
+—50 dispositivos y 300 horas— cubre de sobra un piloto.
 
 ## 9. Qué le toca a usted, y en qué orden
 
 1. **Solicitar acceso de socio** en `dev.plaud.ai/contact` y preguntar, en el
    mismo mensaje, estas tres cosas:
-   - **¿Está soportado un dispositivo cuyo número de serie empieza por `880`?**
-     Esta es la pregunta decisiva.
-   - El precio: por transcripción y por dispositivo conectado.
+   - **¿El prefijo de serie `880` corresponde a un Plaud Note o a un Plaud
+     NotePin?** Si es cualquiera de los dos, la documentación ya dice que no
+     está soportado y conviene saberlo antes de seguir.
+   - Si hace falta tarjeta para el nivel gratuito, que la página no lo dice.
    - Si el SDK entrega audio **durante** la grabación, o solo al terminarla.
 2. Cuando lleguen las credenciales, ponerlas en Netlify y en `.env.local`
    —nunca en el chat ni en el repositorio—.

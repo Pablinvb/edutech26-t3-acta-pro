@@ -1,0 +1,68 @@
+name: Connect iOS
+
+# Compila lo que hay de ACTA PRO Connect en un corredor de macOS.
+#
+# Por qué existe: el proyecto se desarrolla en Windows, donde no hay Xcode ni
+# Swift, de modo que hasta ahora de esa carpeta solo se podía decir «se escribió
+# contra la documentación y se revisó a mano». Eso no es evidencia de nada. Esto
+# convierte la afirmación «el Swift compila» en algo comprobable por cualquiera
+# que mire la pestaña de acciones.
+#
+# Coste: los corredores estándar de macOS son **gratuitos en repositorios
+# públicos**, y este lo es. Los corredores grandes sí se facturan, así que aquí
+# se usa el estándar a propósito y no se cambia sin mirar la factura.
+#
+# Qué NO compila: nada que toque el SDK de PLAUD. Sus binarios son propietarios
+# y no se pueden descargar sin ser socio, de modo que `DeviceBridge` es un
+# protocolo sin implementación. Si estuviera implementado a ciegas contra una API
+# que nadie ha leído, esto se pondría en rojo, que es precisamente la razón de
+# no haberlo escrito.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "connect/ios/**"
+      - ".github/workflows/connect-ios.yml"
+  pull_request:
+    paths:
+      - "connect/ios/**"
+      - ".github/workflows/connect-ios.yml"
+  # Para poder lanzarlo a mano la primera vez y obtener la evidencia sin
+  # necesidad de tocar un archivo de la carpeta.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: swift build en macOS
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: connect/ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión de Swift
+        # Se imprime para que la evidencia diga con qué se compiló, no solo que
+        # compiló.
+        run: swift --version
+
+      - name: Compilar la biblioteca
+        run: swift build -v
+
+      - name: Comprobar que no hay implementación del SDK
+        # Guarda contra el error que más probablemente cometeríamos: escribir
+        # `PlaudDeviceBridge` contra un SDK que no se puede leer. Si alguien lo
+        # añade, esto lo dice en lugar de dejar pasar un archivo que habría que
+        # rehacer entero cuando llegue el SDK de verdad.
+        run: |
+          if grep -rIl --include=*.swift -E "import +Plaud|PlaudBleSDK|PlaudWiFiSDK" ActaProConnect; then
+            echo "Hay código que importa el SDK de PLAUD. Sus binarios no están"
+            echo "disponibles sin acuerdo de socio, así que esto no se puede"
+            echo "compilar ni verificar aquí. Revise connect/README.md."
+            exit 1
+          fi
+          echo "Sin dependencias del SDK: lo compilado es solo el contrato."
