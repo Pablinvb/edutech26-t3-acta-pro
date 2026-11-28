@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
+import { ReopenMinutesButton } from "@/app/(app)/meetings/[id]/minutes/reopen-minutes-button";
 import { MeetingHeader } from "@/components/meeting-header";
 import { MinutesEditor } from "@/app/(app)/meetings/[id]/minutes/minutes-editor";
 import { loadMeeting, requireStage } from "@/app/(app)/meetings/[id]/meeting-context";
@@ -65,6 +66,9 @@ export default async function MinutesPage({ params }: { params: Promise<{ id: st
           <p>El botón «Aprobar sugerencia» solo está disponible mientras el acta y la reunión están en borrador.
           Estado del acta: {record.status}; estado de la reunión: {detail.meeting.status}.
           Las sugerencias pendientes no se incorporan automáticamente y la transcripción original permanece intacta.</p>
+          {detail.meeting.status === "approved" && record.status === "approved" ? (
+            <ReopenMinutesButton minutesId={record.id} />
+          ) : null}
           {detail.meeting.status === "approved" || detail.meeting.status === "signed" || detail.meeting.status === "sent" ? (
             <ButtonLink href={`/meetings/${id}/sign`} size="sm" className="mt-3">Continuar a firmas y PDF</ButtonLink>
           ) : null}
