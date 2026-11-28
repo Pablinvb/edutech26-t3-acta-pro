@@ -290,7 +290,8 @@ export class SupabaseRepository implements Repository {
       const existing = previous.find(
         (p) =>
           p.participant_type === participant.participant_type &&
-          p.participant_ref_id === participant.participant_ref_id,
+          p.participant_ref_id === participant.participant_ref_id &&
+          (participant.participant_type !== "other" || p.display_name === participant.display_name),
       );
       if (existing) {
         keepIds.push(existing.id);

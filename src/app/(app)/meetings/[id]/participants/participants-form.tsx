@@ -9,7 +9,7 @@ import { confirmParticipantsAction, type ActionState } from "@/app/(app)/meeting
 
 interface Option {
   key: string;
-  type: "teacher" | "representative" | "student";
+  type: "teacher" | "representative" | "student" | "other";
   name: string;
   subtitle: string;
   required: boolean;

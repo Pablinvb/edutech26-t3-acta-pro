@@ -82,6 +82,11 @@ export async function confirmParticipantsAction(
   const meetingId = String(formData.get("meeting_id") ?? "");
   const meeting = await requireMeetingAccess(session, meetingId);
 
+  const detail = await session.repository.getMeetingDetail(meetingId);
+  if (!detail || !["scheduled","ready"].includes(meeting.status) || detail.participants.some(p => p.consent_status !== "pending")) {
+    return { error: "La asistencia ya está registrada. Use la rectificación para vincular al representante." };
+  }
+
   const raw = formData.getAll("participant").map((value) => {
     const [participant_type, refId, display_name] = String(value).split("|");
     return {
@@ -98,6 +103,18 @@ export async function confirmParticipantsAction(
   if (!parsed.data.some((p) => p.participant_type === "teacher")) {
     return { error: "La reunión debe incluir a la persona docente responsable." };
   }
+
+  const valid = parsed.data.every(p => {
+    if (p.participant_type === "other") return p.participant_ref_id === null;
+    const reference = p.participant_type === "teacher" ? detail.teacher : p.participant_type === "student" ? detail.student :
+      detail.representatives.find(r => r.id === p.participant_ref_id);
+    return reference?.id === p.participant_ref_id && reference?.full_name === p.display_name;
+  });
+  if (!valid || parsed.data.filter(p => p.participant_type === "representative").length > 1)
+    return { error: "Seleccione al docente y a un único representante registrado para este estudiante." };
+  if (detail.participants.some(old => !parsed.data.some(p => p.participant_type === old.participant_type &&
+      p.participant_ref_id === old.participant_ref_id && p.display_name === old.display_name)))
+    return { error: "Conserve a los participantes ya registrados." };
 
   await session.repository.replaceParticipants(meetingId, parsed.data);
 

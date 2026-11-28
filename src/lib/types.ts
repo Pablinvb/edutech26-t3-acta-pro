@@ -210,6 +210,9 @@ export interface CommitmentWithContext {
 
 export type AuditAction =
   | "meeting.created"
+  | "representative.registered"
+  | "representative.rectified"
+  | "student.identity_corrected"
   | "meeting.participants_confirmed"
   | "consent.recorded"
   | "recording.started"

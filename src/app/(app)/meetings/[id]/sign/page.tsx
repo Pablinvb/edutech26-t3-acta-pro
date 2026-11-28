@@ -49,7 +49,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
       roleLabel: ROLE_LABEL[participant.participant_type] ?? "Participante",
     }));
 
-  const existing = documents.find((item) => item.document.minutes_id === record.id)?.document ?? null;
+  const existing = documents.find((item) => item.document.minutes_id === record.id && item.document.kind === "final")?.document ?? null;
   const content = record.edited_content ?? record.content;
 
   const existingDocument = existing
@@ -68,11 +68,11 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
       }
     : null;
 
-  const representativeEmail = detail.representatives.find((rep) => rep.email)?.email ?? null;
+  const signingReps = detail.participants.filter(p => p.participant_type === "representative");
   const hasRepresentative = signers.some((signer) => signer.role === "representative");
   const otherParticipants = detail.participants.filter(p => p.participant_type === "other");
-  const linkedRepresentatives = detail.representatives.filter(r => Boolean(r.email));
-  const signingRepresentative = detail.participants.find(p => p.participant_type === "representative");
+  const linkedRepresentatives = detail.representatives;
+  const signingRepresentative = signingReps.length === 1 ? signingReps[0] : undefined;
   const verifiedRepresentative = signingRepresentative && linkedRepresentatives.find(r => r.id === signingRepresentative.participant_ref_id);
 
   return (
@@ -98,7 +98,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
               Confirme quién es legalmente el representante antes de corregir su rol.</p>
           ) : null}
           {linkedRepresentatives.length > 0 ? (
-            <p className="mt-2">El estudiante tiene representantes con correo registrados:
+            <p className="mt-2">Representantes registrados para el estudiante:
               {" "}{linkedRepresentatives.map(r => r.full_name).join(", ")}.
               Es necesario asociar el participante correcto sin perder su consentimiento ni sus hablantes.</p>
           ) : (
@@ -114,6 +114,10 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
           </ButtonLink>
         </Alert>
       ) : (
+        <>{!verifiedRepresentative.email && <Alert tone="review" title="Falta el correo del representante">
+          {verifiedRepresentative.full_name} está vinculado al estudiante. Registre el correo comprobado para solicitar el código.
+          <ButtonLink href={`/meetings/${id}/participants`} size="sm" className="mt-3">Completar ficha del representante</ButtonLink>
+        </Alert>}
         <SignPanel
           verifyIdentity={session.mode === "supabase"}
           minutesId={record.id}
@@ -121,8 +125,8 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
           alreadySigned={signatures.length > 0}
           existingDocument={existingDocument}
           emailAvailable={isResendConfigured()}
-          representativeEmail={representativeEmail}
-        />
+          representativeEmail={verifiedRepresentative.email}
+        /></>
       )}
     </div>
   );

@@ -65,7 +65,10 @@ export async function generateMinutesDocument(
 ): Promise<GeneratedDocument> {
   const { repository, record, detail, signatures } = input;
 
-  const approved = record.status === "approved";
+  const signedRoles = new Set(signatures.filter(s => s.minutes_id === record.id).map(s => s.signer_role));
+  const approved = record.status === "approved" &&
+    ["signed", "sent"].includes(detail.meeting.status) &&
+    signedRoles.has("representative") && signedRoles.has("teacher");
   // Una vista previa de un borrador no es evidencia institucional y lleva la
   // banda BORRADOR. Se distingue en el registro para no confundirla con el
   // acta definitiva.

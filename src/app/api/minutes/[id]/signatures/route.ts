@@ -64,6 +64,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
     if (session.mode === "supabase" && !(await session.repository.listSignatures(id)).length) {
       if (!password || !code) throw new ApiError(403,"Se requiere la contraseña docente y el código del representante.");
+      const detail = await session.repository.getMeetingDetail(record.meeting_id);
+      if (!detail || detail.meeting.teacher_id !== session.profile.id) {
+        throw new ApiError(403, "Solo puede firmar el docente responsable.");
+      }
+      const participants = detail.participants.filter(p => p.participant_type === "representative");
+      const representative = participants.length === 1 &&
+        detail.representatives.find(r => r.id === participants[0].participant_ref_id);
+      if (!representative || !representative.email || signatures.length !== 2 ||
+          !signatures.some(s => s.signer_role === "teacher" && s.signer_name === detail.teacher.full_name) ||
+          !signatures.some(s => s.signer_role === "representative" && s.signer_name === representative.full_name)) {
+        throw new ApiError(409, "Los firmantes deben coincidir con el docente y el representante vinculado con correo.");
+      }
       await verifySigners(session,id,password,code);
     }
     const result = await session.repository.signMinutes({

@@ -88,7 +88,7 @@ describe("rutas de documentos contra Supabase local", () => {
 
     const body = await response.json();
     expect(body.reused).toBe(false);
-    expect(body.kind).toBe("final");
+    expect(body.kind).toBe("preview");
     expect(body.sha256).toMatch(/^[a-f0-9]{64}$/);
 
     documentId = body.documentId;

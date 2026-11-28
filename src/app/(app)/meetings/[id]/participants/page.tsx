@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MeetingHeader } from "@/components/meeting-header";
+import { RepresentativeForm } from "./representative-form";
 import { ParticipantsForm } from "@/app/(app)/meetings/[id]/participants/participants-form";
 import { loadMeeting } from "@/app/(app)/meetings/[id]/meeting-context";
 
@@ -9,7 +10,12 @@ export const metadata: Metadata = { title: "Participantes" };
 
 export default async function ParticipantsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { detail } = await loadMeeting(id);
+  const { detail, session } = await loadMeeting(id);
+  const planning = ["scheduled", "ready"].includes(detail.meeting.status) &&
+    detail.participants.every(p => p.consent_status === "pending");
+  const local = session.mode === "supabase" && session.profile.id === detail.meeting.teacher_id &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321" && process.env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188";
+  const candidates = detail.participants.filter(p => p.participant_type === "other" || p.participant_type === "representative");
 
   const options = [
     {
@@ -19,11 +25,14 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
       subtitle: "Docente responsable de la reunión",
       required: true,
     },
+    ...detail.participants.filter(p => p.participant_type === "other").map(p => ({
+      key: `other||${p.display_name}`, type: "other" as const, name: p.display_name, subtitle: "Otro participante", required: false,
+    })),
     ...detail.representatives.map((representative) => ({
       key: `representative|${representative.id}|${representative.full_name}`,
       type: "representative" as const,
       name: representative.full_name,
-      subtitle: `Representante · ${representative.email ?? "sin correo registrado"}`,
+      subtitle: `Representante legal · ${representative.email ?? "sin correo registrado"}`,
       required: false,
     })),
     {
@@ -46,6 +55,11 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
     <div className="space-y-8">
       <MeetingHeader detail={detail} current="participants" />
 
+      {local && (planning || candidates.length > 0) && !["signed","sent"].includes(detail.meeting.status) && (
+        <RepresentativeForm meeting={id} student={{ id: detail.student.id, name: detail.student.full_name }}
+          planning={planning} people={candidates.map(p => ({ id: p.id, name: p.display_name }))}
+          reps={detail.representatives.map(r => ({ id: r.id, name: r.full_name, email: r.email }))} />
+      )}
       <Card className="mx-auto max-w-2xl">
         <CardHeader>
           <CardTitle>Confirme quiénes están presentes</CardTitle>
@@ -55,12 +69,12 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
           </CardDescription>
         </CardHeader>
         <CardBody>
-          <ParticipantsForm
+          {planning ? <ParticipantsForm
             meetingId={id}
             options={options}
             selectedKeys={[...selected]}
             hasPreviousSelection={detail.participants.length > 0}
-          />
+          /> : <ul>{detail.participants.map(p => <li key={p.id}>{p.display_name} · {({teacher:"Docente",representative:"Representante legal",student:"Estudiante",other:"Otro participante"})[p.participant_type]}</li>)}</ul>}
         </CardBody>
       </Card>
     </div>

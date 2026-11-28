@@ -2,7 +2,11 @@ import { formatDateTime } from "@/lib/utils";
 import type { AuditAction, AuditLog } from "@/lib/types";
 
 const ACTION_LABEL: Record<AuditAction, string> = {
+  "minutes.reopened": "Acta reabierta para revisión",
   "meeting.created": "Reunión creada",
+  "representative.registered": "Ficha de representante registrada",
+  "representative.rectified": "Vínculo del representante rectificado",
+  "student.identity_corrected": "Ficha del estudiante rectificada",
   "meeting.participants_confirmed": "Participantes confirmados",
   "consent.recorded": "Consentimiento registrado",
   "recording.started": "Grabación iniciada",

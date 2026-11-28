@@ -64,7 +64,7 @@ export function SignPanel({
     } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo enviar el código."); }
     finally { setBusy(false); }
   }
-  const ready = (!verifyIdentity || (password.length > 0 && code.length === 6)) && required.every((signer) => drawings[signer.id] && accepted[signer.id]);
+  const ready = (!verifyIdentity || (!!representativeEmail && password.length > 0 && code.length === 6)) && required.every((signer) => drawings[signer.id] && accepted[signer.id]);
 
   async function generateDocument(): Promise<DocumentResult> {
     const response = await fetch(`/api/documents/${minutesId}/pdf`, { method: "POST" });
@@ -165,7 +165,7 @@ export function SignPanel({
               <div className="grid gap-3">
                 <label>Contraseña docente <input type="password" autoComplete="current-password"
                   value={password} onChange={event=>setPassword(event.target.value)} /></label>
-                <Button type="button" variant="secondary" disabled={busy} onClick={requestCode}>
+                <Button type="button" variant="secondary" disabled={busy || !representativeEmail || !emailAvailable} onClick={requestCode}>
                   {codeSent ? "Reenviar código al correo registrado" : "Enviar código al representante"}
                 </Button>
                 <label>Código del representante <input autoComplete="one-time-code" inputMode="numeric" maxLength={6}
