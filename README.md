@@ -6,15 +6,48 @@ Acta Pro ayuda al docente a transformar una reunión escolar en un acta revisada
 
 [Cómo funciona](#cómo-funciona) · [Bitácora](#bitácora-del-proyecto) · [Arquitectura](#arquitectura-del-mvp) · [Ejecutar en local](#ejecutar-el-mvp-en-local) · [Pruebas](#pruebas)
 
-## Problema y solución
+## Problema
 
-**Problema.** Gestionar una reunión escolar exige tiempo del docente antes, durante y después del encuentro. Debe preparar la ficha del estudiante, tomar notas mientras escucha a la familia y, al terminar, redactar el acta, recoger las firmas y dar seguimiento a los compromisos. Cuando las notas quedan dispersas, necesita además reconstruir qué se acordó y quién quedó a cargo.
+La gestión tradicional de reuniones escolares exige múltiples tareas manuales antes, durante y después del encuentro. La coordinación, el registro de información, la redacción de actas y el seguimiento de acuerdos generan **sobrecarga administrativa, pérdida de tiempo y menor productividad docente**.
 
-**Solución.** Antes del encuentro, el chatbot de Acta Pro ayuda al docente a coordinar la reunión. La plataforma reúne la ficha de la reunión, el acta y los compromisos en un mismo lugar. Con el consentimiento de los participantes, transcribe la conversación y prepara un borrador que el docente puede contrastar con lo dicho. Tras la aprobación y la firma, el tablero le permite retomar cada acuerdo con su responsable y su fecha.
+### Diagrama de flujo AS-IS
+
+```mermaid
+flowchart TD
+    A["01 · ANTES<br/>Coordinación manual<br/>Intercambio de mensajes<br/>Conflictos de horarios"] --> B["02 · DURANTE<br/>Registro manual de notas<br/>Información dispersa<br/>Acuerdos sin estructurar"]
+    B --> C["03 · DESPUÉS<br/>Redacción manual de actas<br/>Recopilación de firmas<br/>Seguimiento manual"]
+    C --> D["SOBRECARGA ADMINISTRATIVA<br/>Pérdida de tiempo · Menor productividad · Escasa trazabilidad"]
+    classDef etapa fill:#FFF5F5,color:#7F1D1D,stroke:#DC2626,stroke-width:1px
+    classDef impacto fill:#991B1B,color:#FFFFFF,stroke:#DC2626,stroke-width:2px
+    class A,B,C etapa
+    class D impacto
+```
+
+## Solución
+
+**Acta Pro** propone una gestión inteligente de reuniones: un chatbot ayuda a coordinar los encuentros, la IA prepara un borrador del acta a partir de la transcripción consentida y el docente revisa y aprueba el documento antes de la firma. Un tablero centraliza los compromisos, sus responsables y fechas.
+
+### Diagrama de gestión inteligente con Acta Pro (TO-BE)
+
+```mermaid
+flowchart TD
+    A["01 · ANTES<br/>Chatbot de coordinación<br/>Organización de horarios<br/>Preparación de la reunión"] --> B["02 · DURANTE<br/>Consentimiento y transcripción<br/>Procesamiento con IA<br/>Identificación de acuerdos"]
+    B --> C["03 · DESPUÉS<br/>Borrador y revisión docente<br/>Aprobación, firma y archivo<br/>Seguimiento de compromisos"]
+    C --> D["EFICIENCIA OPERATIVA ESPERADA<br/>Ahorro de tiempo · Mayor productividad · Trazabilidad digital"]
+    classDef etapa fill:#102948,color:#FFFFFF,stroke:#579FFF,stroke-width:1px
+    classDef impacto fill:#164889,color:#FFFFFF,stroke:#71B1FF,stroke-width:2px
+    class A,B,C etapa
+    class D impacto
+```
+
+<details>
+<summary>Ver la ilustración original del problema y la solución</summary>
 
 ![Las dificultades para documentar una reunión escolar y la respuesta de Acta Pro](docs/img/problema-solucion.svg)
 
 *La verificación por correo que aparece en la imagen corresponde al flujo de firma verificada cuando está habilitado.*
+
+</details>
 
 ## Cómo funciona
 
