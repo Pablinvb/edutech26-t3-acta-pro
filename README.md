@@ -6,7 +6,7 @@
 
 Acta Pro ayuda al docente a transformar una reunión escolar en un acta revisada y en compromisos con seguimiento. La inteligencia artificial prepara el borrador. El docente contrasta cada acuerdo con la transcripción, corrige lo necesario y aprueba el documento antes de la firma.
 
-[Cómo funciona](#cómo-funciona) · [Bitácora](#bitácora-del-proyecto) · [Arquitectura](#arquitectura-del-mvp) · [Ejecutar en local](#ejecutar-el-mvp-en-local) · [Pruebas](#pruebas)
+[Problema](#problema) · [Solución](#solución) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura-del-mvp)
 
 ## Problema
 
