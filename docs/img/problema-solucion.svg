@@ -1,91 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="Inter, 'Segoe UI', system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="Inter, 'Segoe UI', system-ui, sans-serif"><style>:root{--ink:#172e45;--muted:#41566a;--line:#8396a6;--blue:#185da3;--green:#08744d;--red:#ae3037;--amber:#865707}@media(prefers-color-scheme:dark){:root{--ink:#e6edf3;--muted:#b9c7d5;--line:#8295a6;--blue:#75baff;--green:#65d59c;--red:#ff858a;--amber:#efc26a}}</style>
   <defs>
-    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0B1220"/>
-      <stop offset="100%" stop-color="#101C33"/>
-    </linearGradient>
+    
     <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#1F6FEB"/>
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--blue,#185da3)"/>
     </marker>
   </defs>
 
-  <rect width="1200" height="660" fill="url(#fondo)"/>
+  
 
-  <text x="600" y="52" text-anchor="middle" fill="#E6EDF7" font-size="30" font-weight="700">
+  <text x="600" y="52" text-anchor="middle" fill="var(--ink,#172e45)" font-size="30" font-weight="700">
     Reunión entre docente y representante
   </text>
-  <text x="600" y="84" text-anchor="middle" fill="#9BB0CC" font-size="17">
+  <text x="600" y="84" text-anchor="middle" fill="var(--muted,#41566a)" font-size="17">
     Lo que se decide ahí tiene consecuencias para un estudiante. El problema no es redactar: es poder demostrarlo después.
   </text>
 
   <!-- PROBLEMA -->
-  <rect x="48" y="118" width="500" height="470" rx="18" fill="#141A28" stroke="#3D2230" stroke-width="2"/>
-  <rect x="48" y="118" width="500" height="54" rx="18" fill="#2A1620"/>
-  <rect x="48" y="156" width="500" height="16" fill="#2A1620"/>
-  <circle cx="82" cy="145" r="9" fill="#DA3633"/>
-  <text x="104" y="152" fill="#F2D4D4" font-size="21" font-weight="700">El problema, hoy</text>
+  <rect x="48" y="118" width="500" height="470" rx="18" fill="none" stroke="var(--red,#ae3037)" stroke-width="2"/>
+  <rect x="48" y="118" width="500" height="54" rx="18" fill="none"/>
+  <rect x="48" y="156" width="500" height="16" fill="none"/>
+  <circle cx="82" cy="145" r="9" fill="var(--red,#ae3037)"/>
+  <text x="104" y="152" fill="var(--red,#ae3037)" font-size="21" font-weight="700">El problema, hoy</text>
 
-  <g fill="#C9D6E8" font-size="16">
-    <circle cx="80" cy="212" r="4" fill="#DA3633"/>
-    <text x="98" y="207" fill="#E6EDF7" font-size="17" font-weight="600">La carga administrativa del docente</text>
+  <g fill="var(--muted,#41566a)" font-size="16">
+    <circle cx="80" cy="212" r="4" fill="var(--red,#ae3037)"/>
+    <text x="98" y="207" fill="var(--ink,#172e45)" font-size="17" font-weight="600">La carga administrativa del docente</text>
     <text x="98" y="231">El docente toma notas mientras atiende a la familia y luego</text>
     <text x="98" y="250">redacta el acta y registra los acuerdos de forma manual.</text>
 
-    <circle cx="80" cy="282" r="4" fill="#DA3633"/>
-    <text x="98" y="277" fill="#E6EDF7" font-size="17" font-weight="600">Nadie sabe si se cumplió</text>
+    <circle cx="80" cy="282" r="4" fill="var(--red,#ae3037)"/>
+    <text x="98" y="277" fill="var(--ink,#172e45)" font-size="17" font-weight="600">Nadie sabe si se cumplió</text>
     <text x="98" y="301">El compromiso no tiene responsable ni fecha que alguien revise.</text>
 
-    <circle cx="80" cy="352" r="4" fill="#DA3633"/>
-    <text x="98" y="347" fill="#E6EDF7" font-size="17" font-weight="600">La redacción arrastra juicios</text>
+    <circle cx="80" cy="352" r="4" fill="var(--red,#ae3037)"/>
+    <text x="98" y="347" fill="var(--ink,#172e45)" font-size="17" font-weight="600">La redacción arrastra juicios</text>
     <text x="98" y="371">«Es conflictivo» en lugar de qué pasó, cuándo y quién estaba.</text>
 
-    <circle cx="80" cy="422" r="4" fill="#DA3633"/>
-    <text x="98" y="417" fill="#E6EDF7" font-size="17" font-weight="600">No hay evidencia que resista</text>
+    <circle cx="80" cy="422" r="4" fill="var(--red,#ae3037)"/>
+    <text x="98" y="417" fill="var(--ink,#172e45)" font-size="17" font-weight="600">No hay evidencia que resista</text>
     <text x="98" y="441">Meses después, un acta en papel no prueba qué se acordó ni</text>
     <text x="98" y="463">quién estuvo de acuerdo.</text>
 
-    <circle cx="80" cy="512" r="4" fill="#DA3633"/>
-    <text x="98" y="507" fill="#E6EDF7" font-size="17" font-weight="600">Y grabar sin permiso no es opción</text>
+    <circle cx="80" cy="512" r="4" fill="var(--red,#ae3037)"/>
+    <text x="98" y="507" fill="var(--ink,#172e45)" font-size="17" font-weight="600">Y grabar sin permiso no es opción</text>
     <text x="98" y="531">Son datos de un menor. Sin consentimiento, no se toca.</text>
   </g>
 
   <!-- FLECHA -->
-  <line x1="566" y1="353" x2="638" y2="353" stroke="#1F6FEB" stroke-width="4" marker-end="url(#flecha)"/>
-  <text x="602" y="332" text-anchor="middle" fill="#1F6FEB" font-size="14" font-weight="700">ACTA PRO</text>
+  <line x1="566" y1="353" x2="638" y2="353" stroke="var(--blue,#185da3)" stroke-width="4" marker-end="url(#flecha)"/>
+  <text x="602" y="332" text-anchor="middle" fill="var(--blue,#185da3)" font-size="14" font-weight="700">ACTA PRO</text>
 
   <!-- SOLUCION -->
-  <rect x="652" y="118" width="500" height="470" rx="18" fill="#101E2E" stroke="#1B3B57" stroke-width="2"/>
-  <rect x="652" y="118" width="500" height="54" rx="18" fill="#10263A"/>
-  <rect x="652" y="156" width="500" height="16" fill="#10263A"/>
-  <circle cx="686" cy="145" r="9" fill="#2EA043"/>
-  <text x="708" y="152" fill="#D6ECE0" font-size="21" font-weight="700">La solución</text>
+  <rect x="652" y="118" width="500" height="470" rx="18" fill="none" stroke="var(--line,#8396a6)" stroke-width="2"/>
+  <rect x="652" y="118" width="500" height="54" rx="18" fill="none"/>
+  <rect x="652" y="156" width="500" height="16" fill="none"/>
+  <circle cx="686" cy="145" r="9" fill="var(--green,#08744d)"/>
+  <text x="708" y="152" fill="var(--green,#08744d)" font-size="21" font-weight="700">La solución</text>
 
-  <g fill="#C9D6E8" font-size="16">
-    <circle cx="684" cy="212" r="4" fill="#2EA043"/>
-    <text x="702" y="207" fill="#E6EDF7" font-size="17" font-weight="600">El consentimiento va primero</text>
+  <g fill="var(--muted,#41566a)" font-size="16">
+    <circle cx="684" cy="212" r="4" fill="var(--green,#08744d)"/>
+    <text x="702" y="207" fill="var(--ink,#172e45)" font-size="17" font-weight="600">El consentimiento va primero</text>
     <text x="702" y="231">Sin registrarlo, el micrófono no se habilita. Lo impide la base</text>
     <text x="702" y="253">de datos, no un aviso en pantalla.</text>
 
-    <circle cx="684" cy="300" r="4" fill="#2EA043"/>
-    <text x="702" y="295" fill="#E6EDF7" font-size="17" font-weight="600">La IA propone, la persona decide</text>
+    <circle cx="684" cy="300" r="4" fill="var(--green,#08744d)"/>
+    <text x="702" y="295" fill="var(--ink,#172e45)" font-size="17" font-weight="600">La IA propone, la persona decide</text>
     <text x="702" y="319">Cada frase del borrador enlaza al fragmento que la respalda.</text>
 
-    <circle cx="684" cy="366" r="4" fill="#2EA043"/>
-    <text x="702" y="361" fill="#E6EDF7" font-size="17" font-weight="600">Firma verificada y acta inmutable</text>
+    <circle cx="684" cy="366" r="4" fill="var(--green,#08744d)"/>
+    <text x="702" y="361" fill="var(--ink,#172e45)" font-size="17" font-weight="600">Firma verificada y acta inmutable</text>
     <text x="702" y="385">Reautenticación de la docente y código al representante.</text>
     <text x="702" y="407">Una vez firmada, no se altera ni se borra.</text>
 
-    <circle cx="684" cy="454" r="4" fill="#2EA043"/>
-    <text x="702" y="449" fill="#E6EDF7" font-size="17" font-weight="600">Huella SHA-256 verificable</text>
+    <circle cx="684" cy="454" r="4" fill="var(--green,#08744d)"/>
+    <text x="702" y="449" fill="var(--ink,#172e45)" font-size="17" font-weight="600">Huella SHA-256 verificable</text>
     <text x="702" y="473">Cualquiera puede comprobar que el PDF no cambió.</text>
 
-    <circle cx="684" cy="518" r="4" fill="#2EA043"/>
-    <text x="702" y="513" fill="#E6EDF7" font-size="17" font-weight="600">Los acuerdos pasan a seguimiento</text>
+    <circle cx="684" cy="518" r="4" fill="var(--green,#08744d)"/>
+    <text x="702" y="513" fill="var(--ink,#172e45)" font-size="17" font-weight="600">Los acuerdos pasan a seguimiento</text>
     <text x="702" y="537">Con responsable y fecha, tal como constan en el acta.</text>
   </g>
 
-  <rect x="48" y="610" width="1104" height="34" rx="10" fill="#131B2B" stroke="#1F2D45"/>
-  <text x="600" y="632" text-anchor="middle" fill="#9BB0CC" font-size="14">
+  <rect x="48" y="610" width="1104" height="34" rx="10" fill="none" stroke="var(--line,#8396a6)"/>
+  <text x="600" y="632" text-anchor="middle" fill="var(--muted,#41566a)" font-size="14">
     ACTA PRO produce evidencia institucional trazable. No otorga validez legal automática ni sustituye una firma electrónica certificada.
   </text>
 </svg>
