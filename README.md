@@ -10,7 +10,7 @@ Acta Pro ayuda al docente a transformar una reunión escolar en un acta revisada
 
 **Problema.** Gestionar una reunión escolar exige tiempo del docente antes, durante y después del encuentro. Debe preparar la ficha del estudiante, tomar notas mientras escucha a la familia y, al terminar, redactar el acta, recoger las firmas y dar seguimiento a los compromisos. Cuando las notas quedan dispersas, necesita además reconstruir qué se acordó y quién quedó a cargo.
 
-**Solución.** Acta Pro reúne en un mismo lugar la ficha de la reunión, el acta y los compromisos. Con el consentimiento de los participantes, transcribe la conversación y prepara un borrador que el docente puede contrastar con lo dicho. Tras la aprobación y la firma, el tablero le permite retomar cada acuerdo con su responsable y su fecha.
+**Solución.** Antes del encuentro, el chatbot de Acta Pro ayuda al docente a coordinar la reunión. La plataforma reúne la ficha de la reunión, el acta y los compromisos en un mismo lugar. Con el consentimiento de los participantes, transcribe la conversación y prepara un borrador que el docente puede contrastar con lo dicho. Tras la aprobación y la firma, el tablero le permite retomar cada acuerdo con su responsable y su fecha.
 
 ![Las dificultades para documentar una reunión escolar y la respuesta de Acta Pro](docs/img/problema-solucion.svg)
 
