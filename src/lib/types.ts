@@ -220,6 +220,7 @@ export type AuditAction =
   | "minutes.generated"
   | "minutes.edited"
   | "minutes.approved"
+  | "minutes.reopened"
   | "commitment.status_changed"
   | "minutes.signed"
   | "document.generated"
