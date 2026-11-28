@@ -176,21 +176,28 @@ la clave publicable, sin pasar por la aplicación.
 
 ## Pruebas
 
-**420 comprobaciones automatizadas**, todas ejecutadas. Ninguna cifra de aquí
-está estimada.
+**559 comprobaciones automatizadas**, todas ejecutadas. Ninguna cifra de aquí
+está estimada, y **ninguna consume crédito de ningún proveedor**: los niveles que
+sí cuestan dinero están aparte y exigen autorización expresa. El reparto completo,
+en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
 
 | Banco | Resultado |
 | --- | --- |
-| Unitarias (Vitest) | 156 / 156 |
-| SQL de seguridad | 186 / 186 · 9 archivos |
+| Unitarias (Vitest) | 211 / 211 |
+| SQL de seguridad | 203 / 203 · 10 archivos |
 | Concurrencia (dos conexiones reales) | 18 / 18 |
-| Integración contra Supabase local | 60 / 60 · 7 archivos |
+| Integración contra Supabase local | 84 / 84 · 9 archivos |
 | └ de ellas, aislamiento entre dos instituciones por la API | 16 / 16 |
+| └ de ellas, el recorrido integral de captura hasta el PDF | 15 / 15, doce pasos |
 | Instalación limpia sobre pila desechable | 16 / 16 |
 | Restauración del respaldo sobre un Supabase nuevo | 9 / 9 |
 | Verificación contra el proyecto remoto real | 16 / 16, residuo cero |
 | Recorrido E2E en modo demostración | 1 / 1 |
-| Recorrido completo con Supabase local y Anthropic real | 1 / 1, quince pasos |
+| Recorrido completo con Supabase local, de la reunión al PDF | 1 / 1, quince pasos |
+
+Las dos filas sangradas **no se suman**: son subconjuntos de las 84 de
+integración, y contarlas aparte inflaría la cifra. Fue el error que tuvo este
+mismo recuento en una versión anterior del README.
 
 Lo que las pruebas **no** cubren está declarado en
 [`docs/SECURITY_TEST_REPORT.md`](docs/SECURITY_TEST_REPORT.md) §8.
@@ -325,7 +332,7 @@ npx supabase db execute --file supabase/seed.sql
 | Carpeta | Qué contiene |
 | --- | --- |
 | `supabase/migrations/` | Las 12 migraciones, incluidas RLS, disparadores y funciones |
-| `supabase/tests/security/` | 9 archivos, 186 comprobaciones SQL que corren contra la base real |
+| `supabase/tests/security/` | 10 archivos, 203 comprobaciones SQL que corren contra la base real |
 | `supabase/fixes/` | Correcciones aisladas del historial, cada una con su reversión |
 
 </details>
@@ -338,7 +345,7 @@ npx supabase db execute --file supabase/seed.sql
 | --- | --- |
 | `npm run dev` | Desarrollo en modo demostración |
 | `npm run verify:ci` | Tipos, estilo y pruebas unitarias |
-| `npm run test:security` | 186 comprobaciones SQL contra la base local |
+| `npm run test:security` | 203 comprobaciones SQL contra la base local |
 | `npm run test:concurrency` | Dos conexiones reales compitiendo |
 | `npm run test:integration` | Rutas y repositorio contra Supabase local |
 | `npm run test:e2e` | Recorrido completo en modo demostración |
@@ -373,7 +380,7 @@ supabase/
   tests/security/     9 archivos de pruebas SQL
   fixes/              correcciones aisladas del historial, con su reversión
 scripts/              auditoría remota, respaldo, restauración, verificación
-tests/                unitarias, integración, E2E y recorrido contra Supabase real
+tests/                unitarias, integración, E2E y recorrido completo contra Supabase local
 docs/                 arquitectura, seguridad, privacidad y despliegue
 ```
 
@@ -462,6 +469,11 @@ demostración y su respuesta viene marcada como simulada.
 | [`DEPLOY.md`](docs/DEPLOY.md) | Despliegue, límites del plan y errores encontrados |
 | [`SUPABASE_MIGRATION_HISTORY.md`](docs/SUPABASE_MIGRATION_HISTORY.md) | Historial y estado del proyecto remoto |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`PRIVACY_CHECKLIST.md`](docs/PRIVACY_CHECKLIST.md) | Arquitectura y privacidad |
+| [`PRUEBAS.md`](docs/PRUEBAS.md) | Los cuatro niveles de prueba y cuáles cuestan dinero |
+| [`INTEGRACION_PLAUD.md`](docs/INTEGRACION_PLAUD.md) | Capacidades reales de PLAUD, precios y bloqueos |
+| [`CONTRATO_CAPTURA.md`](docs/CONTRATO_CAPTURA.md) | Las doce operaciones de captura y sus porqués |
+| [`ACTA_PRO_CONNECT.md`](docs/ACTA_PRO_CONNECT.md) | La aplicación intermediaria: diseño y qué falta |
+| [`CONNECT_COMPILACION.md`](docs/CONNECT_COMPILACION.md) | Compilar Swift sin Mac, y el SDK de PLAUD |
 
 ---
 
