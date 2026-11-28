@@ -100,6 +100,26 @@ const envSchema = z.object({
   DEMO_KEEP_AUDIO: booleanFromEnv(false),
   KEEP_AUDIO_AFTER_TRANSCRIPTION: booleanFromEnv(false),
   NEXT_PUBLIC_APP_URL: z.string().optional().default("http://localhost:3000"),
+
+  /**
+   * Quién redacta el borrador del acta: `anthropic` o `simulado`.
+   *
+   * El valor por omisión es `anthropic` y no es casual. Para que el simulado se
+   * use hace falta pedirlo **y** que el entorno no tenga datos reales, según las
+   * guardas de `src/lib/testing/guards.ts`. Si el defecto fuera el simulado, un
+   * despliegue mal configurado produciría actas inventadas sin avisar.
+   */
+  ACTA_MINUTES_PROVIDER: z.enum(["anthropic", "simulado"]).optional().default("anthropic"),
+
+  /**
+   * Activa el ejecutor local de trabajos en segundo plano.
+   *
+   * Existe porque `/.netlify/functions/*` solo lo sirve Netlify, de modo que el
+   * recorrido completo no se puede probar con `next start` a secas. Vale `1`
+   * para activarlo, y por sí sola **no basta**: la ruta exige además un entorno
+   * sin datos reales.
+   */
+  ACTA_LOCAL_JOB_RUNNER: booleanFromEnv(false),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;
