@@ -225,7 +225,13 @@ export type AuditAction =
   | "document.generated"
   | "document.downloaded"
   | "document.sent"
-  | "google.synced";
+  | "google.synced"
+  // Captura con dispositivo externo. Son acciones de personas, no eventos
+  // del aparato: esos viven en `capture_events`, que es de solo anadir.
+  | "capture.opened"
+  | "capture.cancelled"
+  | "capture.transcribed"
+  | "capture.recovered";
 
 export interface AuditLog {
   id: string;

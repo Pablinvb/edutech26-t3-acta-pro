@@ -19,6 +19,10 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   "document.downloaded": "PDF descargado",
   "document.sent": "Acta enviada por correo",
   "google.synced": "Reuniones sincronizadas con Google Calendar",
+  "capture.opened": "Captura con dispositivo iniciada",
+  "capture.cancelled": "Captura cancelada",
+  "capture.transcribed": "Captura transcrita",
+  "capture.recovered": "Capturas interrumpidas cerradas",
 };
 
 export function AuditTrail({ entries }: { entries: AuditLog[] }) {

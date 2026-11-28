@@ -32,6 +32,17 @@ export const CAPTURE_EVENTS = [
 
 export type CaptureEventName = (typeof CAPTURE_EVENTS)[number];
 
+/**
+ * Quién transcribió.
+ *
+ * `simulado` está aquí por una razón concreta: sin dispositivo y sin
+ * credenciales, la única manera de recorrer el flujo completo es con una
+ * transcripción ficticia, y ese recorrido deja eventos guardados. Si el evento
+ * no pudiera decir «esto fue simulado», el historial de una prueba sería
+ * indistinguible del de una reunión real. Preferimos que el registro lo diga.
+ */
+const PROVEEDOR = z.enum(["plaud", "deepgram", "simulado"]);
+
 /** Lo que todo evento lleva, pase lo que pase. */
 const BaseEvento = z.object({
   /** Identificador propio del evento, para que un consumidor pueda deduplicar. */
@@ -63,16 +74,16 @@ export const EventoCaptura = z.discriminatedUnion("evento", [
   }),
   BaseEvento.extend({
     evento: z.literal("transcription.requested"),
-    proveedor: z.enum(["plaud", "deepgram"]),
+    proveedor: PROVEEDOR,
   }),
   BaseEvento.extend({
     evento: z.literal("transcription.completed"),
-    proveedor: z.enum(["plaud", "deepgram"]),
+    proveedor: PROVEEDOR,
     intervenciones: z.number().int().nonnegative(),
   }),
   BaseEvento.extend({
     evento: z.literal("transcription.failed"),
-    proveedor: z.enum(["plaud", "deepgram"]),
+    proveedor: PROVEEDOR,
     /**
      * Motivo legible, no el error crudo: un mensaje de proveedor puede traer
      * fragmentos de lo que se dijo.
