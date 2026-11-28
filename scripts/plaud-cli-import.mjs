@@ -180,7 +180,9 @@ export async function importar(argv) {
 async function transcribir(base, token, id) {
   const resultado = await respuestaApi(base, token, "/api/capture/sessions/" + id + "/transcription",
     "POST", { proveedor: "deepgram" });
-  console.log("Transcripcion recibida. Sesion:", id, "Estado:", resultado.estado);
+  obligatorio(resultado.estado === "completed" && resultado.intervenciones > 0,
+    "El proveedor procesó el audio sin entregar una transcripción utilizable. Revise la sesión antes de otra solicitud.");
+  console.log("Transcripcion recibida. Sesion:", id, "Intervenciones:", resultado.intervenciones);
   console.log("Abra ACTA PRO -> reunion -> identificacion de hablantes -> generar acta y PDF.");
 }
 

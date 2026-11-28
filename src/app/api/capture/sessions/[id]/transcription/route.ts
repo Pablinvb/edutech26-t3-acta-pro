@@ -114,6 +114,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
     const confirmada = await confirmarProveedor(reservada, null);
     const pedida = await avanzar(confirmada, "transcription.requested", { proveedor });
+    if (resultado.segments.length === 0) {
+      const motivo = "El proveedor procesó el audio, pero no devolvió palabras con marcas de tiempo.";
+      await marcarFallida(pedida, proveedor, motivo);
+      throw new ApiError(422, motivo);
+    }
 
     return NextResponse.json(await completarCaptura(session, pedida, proveedor, resultado), {
       headers: { "Cache-Control": "no-store" },
