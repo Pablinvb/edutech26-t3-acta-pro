@@ -1,7 +1,5 @@
 # ACTA PRO
 
-<img src="docs/img/logotipo-acta-pro.svg" width="200" alt="Acta Pro: colibrí azul marino integrado en una hoja turquesa" />
-
 **Menos trámites. Más educación.**
 
 Acta Pro ayuda al docente a transformar una reunión escolar en un acta revisada y en compromisos con seguimiento. La inteligencia artificial prepara el borrador. El docente contrasta cada acuerdo con la transcripción, corrige lo necesario y aprueba el documento antes de la firma.
@@ -374,10 +372,14 @@ docs/                 arquitectura, seguridad, privacidad y despliegue
 
 ---
 
-<details>
-<summary>Identidad visual</summary>
+## Identidad visual
 
-El logotipo integra la silueta de un colibrí en una hoja con la esquina doblada. Las líneas del documento se prolongan en las alas del ave. El nombre ACTA PRO aparece debajo, en blanco y turquesa.
+<img src="docs/img/logotipo-acta-pro.svg" width="200" alt="Acta Pro: colibrí azul marino integrado en una hoja turquesa" />
+
+La **hoja** representa el acta donde quedan registrados los acuerdos de la reunión. Sus líneas forman las alas de un **colibrí**, símbolo de la agilidad que Acta Pro busca aportar al trabajo administrativo del docente. El diseño vincula así el documento con su propósito: facilitar el seguimiento de cada compromiso.
+
+<details>
+<summary>Colores, tipografía y componentes de la interfaz</summary>
 
 Tema oscuro institucional: azul marino profundo como fondo, azul eléctrico
 `#1F6FEB` como único acento de marca, **verde reservado a lo verificado**,
