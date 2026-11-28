@@ -16,7 +16,7 @@ import {
   marcarFallida,
   reservarProveedor,
 } from "@/lib/capture/repository";
-import { completarCaptura } from "@/lib/capture/complete";
+import { asegurarEtapaHablantes, completarCaptura } from "@/lib/capture/complete";
 import { requireApiSession } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -144,6 +144,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
     if (sesion.state === "completed") {
       const segmentos = await session.repository.listSegments(sesion.meeting_id);
+      if (segmentos.length > 0) await asegurarEtapaHablantes(session, sesion.meeting_id);
       return NextResponse.json(
         {
           estado: "completed",
