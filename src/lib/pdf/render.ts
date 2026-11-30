@@ -121,10 +121,11 @@ export interface GenerationInput {
     grade: string | null;
     section: string | null;
     external_id: string | null;
-  };
+  } | null;
   participants: {
     display_name: string;
     participant_type: string;
+    position_title?: string | null; department?: string | null; chair?: boolean; secretary?: boolean;
     consent_status: string;
     consent_at: string | null;
     consent_text_version: string | null;
@@ -172,6 +173,7 @@ export function generationFingerprint(input: GenerationInput): string {
         .map((p) => ({
           display_name: p.display_name,
           participant_type: p.participant_type,
+          ...(p.position_title && {position_title:p.position_title, department:p.department, chair:p.chair, secretary:p.secretary}),
           consent_status: p.consent_status,
           consent_at: p.consent_at,
           consent_text_version: p.consent_text_version,

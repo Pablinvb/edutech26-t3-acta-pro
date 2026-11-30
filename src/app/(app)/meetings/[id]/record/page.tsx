@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { MeetingHeader } from "@/components/meeting-header";
 import { ConsentPanel } from "@/app/(app)/meetings/[id]/record/consent-panel";
+import { PlaudRecordingsPanel } from "./plaud-recordings-panel";
 import { CaptureSource } from "@/app/(app)/meetings/[id]/record/capture-source";
 import { loadMeeting, requireStage } from "@/app/(app)/meetings/[id]/meeting-context";
 import { estadoDeVinculacion } from "@/lib/capture/devices";
@@ -51,6 +52,7 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
             cliente tenga que preguntarla y, sobre todo, evita que pueda
             fingirla.
           */}
+          {session.mode === "supabase" && process.env.ACTA_PLAUD_CATALOGUE === "true" && <PlaudRecordingsPanel meetingId={id} />}
           <CaptureSource
             meetingId={id}
             localCloud={localCloud}

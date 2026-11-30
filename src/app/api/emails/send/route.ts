@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     }
 
     const env = getEnv();
+    if (!detail.student) throw new ApiError(409,"El envío a representantes corresponde a reuniones familiares.");
     const subject = `Acta de reunión ${document.document_code} — ${detail.student.full_name}`;
     const body = [
       `Estimada persona representante de ${detail.student.full_name}:`,

@@ -218,13 +218,13 @@ export class SupabaseRepository implements Repository {
     const meeting = await this.getMeeting(id);
     if (!meeting) return null;
     const [student, teacher, institution, representatives, participants] = await Promise.all([
-      this.getStudent(meeting.student_id),
+      meeting.student_id ? this.getStudent(meeting.student_id) : null,
       this.getProfile(meeting.teacher_id),
       this.getInstitution(meeting.institution_id),
-      this.getRepresentativesForStudent(meeting.student_id),
+      meeting.student_id ? this.getRepresentativesForStudent(meeting.student_id) : [],
       this.listParticipants(id),
     ]);
-    if (!student || !teacher || !institution) return null;
+    if ((!student && meeting.meeting_kind !== "institutional") || !teacher || !institution) return null;
     return { meeting, student, teacher, institution, representatives, participants };
   }
 
@@ -440,7 +440,10 @@ export class SupabaseRepository implements Repository {
       .eq("minutes_id", minutesId)
       .order("signed_at");
     if (error) throw new Error(`No se pudieron leer las firmas: ${error.message}`);
-    return (data ?? []) as Signature[];
+    const handwritten = await this.db.from("handwritten_signatures").select("*").eq("minutes_id", minutesId).order("signed_at");
+    if (handwritten.error?.code === "PGRST205" || handwritten.error?.code === "42P01") return (data ?? []) as Signature[];
+    if (handwritten.error) throw new Error("No se pudieron consultar las firmas presenciales.");
+    return [...(data ?? []), ...(handwritten.data ?? [])] as Signature[];
   }
 
   async addSignature(input: NewSignatureInput) {
@@ -516,7 +519,7 @@ export class SupabaseRepository implements Repository {
   async listDocuments(institutionId: string, filters?: { studentId?: string }) {
     let query = this.db
       .from("documents")
-      .select(`*, meetings!inner(*, students!${MEETING_STUDENT_FK}!inner(*))`)
+      .select(`*, meetings!inner(*, students!${MEETING_STUDENT_FK}(*))`)
       .eq("meetings.institution_id", institutionId)
       .order("created_at", { ascending: false });
     if (filters?.studentId) query = query.eq("meetings.student_id", filters.studentId);
@@ -524,7 +527,7 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await query;
     if (error) throw new Error(`No se pudo leer el repositorio: ${error.message}`);
 
-    type Row = DocumentRecord & { meetings: Meeting & { students: Student } };
+    type Row = DocumentRecord & { meetings: Meeting & { students: Student | null } };
     return ((data ?? []) as Row[]).map((row) => {
       const { meetings, ...document } = row;
       const { students, ...meeting } = meetings;
@@ -581,7 +584,7 @@ export class SupabaseRepository implements Repository {
   async listCommitments(institutionId: string, filters?: { studentId?: string }) {
     let query = this.db
       .from("commitment_tracking")
-      .select(`*, meetings!inner(*, students!${MEETING_STUDENT_FK}!inner(*))`)
+      .select(`*, meetings!inner(*, students!${MEETING_STUDENT_FK}(*))`)
       .eq("institution_id", institutionId)
       .order("due_date", { ascending: true, nullsFirst: false });
     if (filters?.studentId) query = query.eq("meetings.student_id", filters.studentId);
@@ -589,7 +592,7 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await query;
     if (error) throw new Error(`No se pudo leer el seguimiento: ${error.message}`);
 
-    type Row = CommitmentTracking & { meetings: Meeting & { students: Student } };
+    type Row = CommitmentTracking & { meetings: Meeting & { students: Student | null } };
     return ((data ?? []) as Row[]).map((row) => {
       const { meetings, ...commitment } = row;
       const { students, ...meeting } = meetings;

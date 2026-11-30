@@ -122,7 +122,7 @@ export function SignaturePad({
       <div className="flex items-center justify-between">
         <p className="text-xs text-ink-subtle">Firme con el dedo, el lápiz digital o el ratón.</p>
         <Button type="button" size="sm" variant="ghost" onClick={clear} disabled={disabled || !hasStrokes}>
-          Borrar firma
+          Limpiar firma
         </Button>
       </div>
     </div>

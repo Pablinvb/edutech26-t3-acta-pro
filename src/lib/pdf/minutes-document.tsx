@@ -170,7 +170,7 @@ export function MinutesDocument({
           </View>
         </View>
 
-        <View style={styles.section}>
+        {student ? <View style={styles.section}>
           <Text style={styles.sectionTitle}>2. Datos del estudiante</Text>
           <View style={styles.row}>
             <Text style={styles.label}>Nombre</Text>
@@ -186,7 +186,7 @@ export function MinutesDocument({
             <Text style={styles.label}>Código interno</Text>
             <Text style={styles.value}>{student.external_id ?? "No consta"}</Text>
           </View>
-        </View>
+        </View> : <View style={styles.section}><Text>Reunión institucional · {meeting.venue}</Text><Text>Orden del día: {meeting.agenda}</Text></View>}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>3. Participantes y consentimiento</Text>
@@ -195,7 +195,7 @@ export function MinutesDocument({
           ) : (
             participants.map((participant) => (
               <View key={participant.id} style={styles.row}>
-                <Text style={styles.label}>{ROLE_LABEL[participant.participant_type] ?? "Participante"}</Text>
+                <Text style={styles.label}>{participant.position_title ?? ROLE_LABEL[participant.participant_type] ?? "Participante"}{participant.department ? " · "+participant.department : ""}{participant.chair ? " · Presidencia" : ""}{participant.secretary ? " · Secretaría" : ""}</Text>
                 <Text style={styles.value}>
                   {participant.display_name} —{" "}
                   {participant.consent_status === "granted"
@@ -358,7 +358,7 @@ export function MinutesDocument({
                   <View style={styles.signatureLine}>
                     <Text style={styles.itemTitle}>{signature.signer_name}</Text>
                     <Text style={styles.meta}>
-                      {ROLE_LABEL[signature.signer_role] ?? "Participante"} ·{" "}
+                      {signature.position_title ?? ROLE_LABEL[signature.signer_role] ?? "Participante"} ·{" "}
                       {formatDateTime(signature.signed_at)} · {signatureMethodLabel(signature.verification_method)}
                     </Text>
                     <Text style={styles.meta}>

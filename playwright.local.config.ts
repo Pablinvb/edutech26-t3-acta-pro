@@ -32,7 +32,7 @@ const PORT = Number(process.env.E2E_LOCAL_PORT ?? 3102);
 const baseURL = `http://localhost:${PORT}`;
 
 const pila = pilaLocal();
-const claves = clavesExternas();
+const claves = PAGADO ? clavesExternas() : {ANTHROPIC_API_KEY:"offline-test", DEEPGRAM_API_KEY:"offline-test", ANTHROPIC_MODEL:"simulado-v1"};
 
 if (!PAGADO && process.env.ACTA_MINUTES_PROVIDER === "anthropic") {
   // Pedir el proveedor real sin autorizar el gasto es casi siempre un

@@ -1,3 +1,4 @@
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -11,11 +12,13 @@ export const runtime = "nodejs";
 const MAX_SIGNATURE_BYTES = 400_000;
 
 const bodySchema = z.object({
+  method: z.literal("handwritten").optional(),
   password: z.string().max(1024).optional(),
   code: z.string().regex(/^\d{6}$/).optional(),
   signatures: z
     .array(
       z.object({
+        participant_id: z.uuid().optional(),
         signer_name: z.string().trim().min(2).max(160),
         signer_role: z.enum(["teacher", "representative", "student", "other"]),
         signature_data_url: z
@@ -25,7 +28,7 @@ const bodySchema = z.object({
       }),
     )
     .min(1)
-    .max(6),
+    .max(30),
 });
 
 /**
@@ -49,7 +52,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!record) throw new ApiError(404, "El acta no existe.");
     await requireMeetingAccess(session, record.meeting_id);
 
-    const { signatures, password, code } = await readJson(request, bodySchema);
+    const { signatures, password, code, method } = await readJson(request, bodySchema);
 
     for (const signature of signatures) {
       if (signature.signature_data_url.length > MAX_SIGNATURE_BYTES) {
@@ -57,6 +60,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       }
     }
 
+    if (method === "handwritten") {
+      if (session.mode !== "supabase" || !session.institution.handwriting_authorized) throw new ApiError(403, "Modalidad no autorizada.");
+      const db = await createSupabaseServerClient();
+      const { error } = await db.rpc("sign_handwritten", { p_minutes: id, p_version: ACCEPTANCE_TEXT_VERSION,
+        p_signatures: signatures.map(s => ({participant_id: s.participant_id, signer_name: s.signer_name, accepted: s.accepted, signature_path: s.signature_data_url})) });
+      if (error) throw new ApiError(409, "Revise la versión aprobada, los firmantes y sus aceptaciones.");
+      return NextResponse.json({ok: true});
+    }
     const roles = new Set(signatures.map((signature) => signature.signer_role));
     if (!roles.has("teacher") || !roles.has("representative")) {
       throw new ApiError(400, "Se requiere la firma de la persona docente y la del representante.");

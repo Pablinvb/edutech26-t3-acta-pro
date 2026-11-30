@@ -20,7 +20,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     }
     const [signatures, documents] = await Promise.all([
       session.repository.listSignatures(id),
-      session.repository.listDocuments(session.institution.id, { studentId: (await session.repository.getMeetingDetail(minutes.meeting_id))!.student.id }),
+      session.repository.listDocuments(session.institution.id, { studentId: (await session.repository.getMeetingDetail(minutes.meeting_id))?.student?.id }),
     ]);
     if (signatures.length > 0 || documents.some(d => d.document.minutes_id === id && d.document.kind === "final")) {
       throw new ApiError(409, "El acta ya tiene firmas o un PDF final; no puede reabrirse.");

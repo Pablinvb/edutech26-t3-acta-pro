@@ -67,10 +67,9 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
             </dl>
 
             <section>
-              <h3 className="text-sm font-semibold text-ink">Estudiante</h3>
+              <h3 className="text-sm font-semibold text-ink">{detail.student ? "Estudiante" : "Reunión institucional"}</h3>
               <p className="mt-1 text-sm text-ink-muted">
-                {detail.student.full_name} · {detail.student.grade ?? "Sin grado"} {detail.student.section ?? ""} ·
-                código {detail.student.external_id ?? "No consta"}
+                {detail.student ? [detail.student.full_name, detail.student.grade, detail.student.section, detail.student.external_id].filter(Boolean).join(" · ") : [detail.meeting.venue, detail.meeting.agenda].filter(Boolean).join(" · ")}
               </p>
             </section>
 

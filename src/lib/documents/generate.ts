@@ -68,7 +68,7 @@ export async function generateMinutesDocument(
   const signedRoles = new Set(signatures.filter(s => s.minutes_id === record.id).map(s => s.signer_role));
   const approved = record.status === "approved" &&
     ["signed", "sent"].includes(detail.meeting.status) &&
-    signedRoles.has("representative") && signedRoles.has("teacher");
+    (detail.meeting.meeting_kind === "institutional" ? signatures.some(s => s.minutes_id === record.id && s.verification_method === "manuscrita_declarada") : signedRoles.has("representative") && signedRoles.has("teacher"));
   // Una vista previa de un borrador no es evidencia institucional y lleva la
   // banda BORRADOR. Se distingue en el registro para no confundirla con el
   // acta definitiva.
@@ -114,20 +114,22 @@ export async function generateMinutesDocument(
     meeting: {
       id: detail.meeting.id,
       title: detail.meeting.title,
+      ...(detail.meeting.meeting_kind === "institutional" && {venue:detail.meeting.venue,agenda:detail.meeting.agenda}),
       reason: detail.meeting.reason,
       scheduled_at: detail.meeting.scheduled_at,
       started_at: detail.meeting.started_at,
     },
-    student: {
+    student: detail.student ? {
       id: detail.student.id,
       full_name: detail.student.full_name,
       grade: detail.student.grade,
       section: detail.student.section,
       external_id: detail.student.external_id,
-    },
+    } : null,
     participants: detail.participants.map((participant) => ({
       display_name: participant.display_name,
       participant_type: participant.participant_type,
+      position_title: participant.position_title, department: participant.department, chair:participant.chair, secretary:participant.secretary,
       consent_status: participant.consent_status,
       consent_at: participant.consent_at,
       consent_text_version: participant.consent_text_version,
@@ -145,7 +147,9 @@ export async function generateMinutesDocument(
   // 1. Reutilización. Si ya hay un documento para exactamente estos datos se
   //    devuelve ese en lugar de fabricar un duplicado, pero solo después de
   //    comprobar que el archivo sigue ahí y que sus bytes son los registrados.
-  const existing = await repository.findDocumentByFingerprint(record.id, fingerprint);
+  const archived = approved && (await repository.listDocuments(detail.institution.id, { studentId: detail.student?.id }))
+    .find(entry => entry.document.minutes_id === record.id && entry.document.kind === "final");
+  const existing = (archived && archived.document) || await repository.findDocumentByFingerprint(record.id, fingerprint);
   if (existing) {
     await assertStoredFileMatches(repository, existing);
     return { document: existing, contentSha256, reused: true };
@@ -170,7 +174,7 @@ export async function generateMinutesDocument(
   const fileHash = sha256Hex(bytes);
   const storagePath = buildStoragePath(
     detail.institution.id,
-    detail.student.id,
+    detail.student?.id ?? detail.meeting.id,
     documentCode,
     fileHash,
   );

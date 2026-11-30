@@ -85,14 +85,14 @@ describe("consultas con tablas incrustadas contra Supabase local", () => {
     expect(fila.meeting.id).toBe(fixture.meeting);
     // Lo que se rompió: el estudiante incrustado.
     expect(fila.student).not.toBeNull();
-    expect(fila.student.id).toBe(ids.student);
-    expect(fila.student.full_name).toContain("integración");
+    expect(fila.student!.id).toBe(ids.student);
+    expect(fila.student!.full_name).toContain("integración");
   });
 
   it("listDocuments filtra por estudiante sin perder la incrustación", async () => {
     const propias = await repository.listDocuments(ids.institution, { studentId: ids.student });
     expect(propias.length).toBeGreaterThan(0);
-    expect(propias[0].student.id).toBe(ids.student);
+    expect(propias[0].student!.id).toBe(ids.student);
 
     const ajenas = await repository.listDocuments(ids.institution, { studentId: randomUUID() });
     expect(ajenas).toEqual([]);
@@ -106,7 +106,7 @@ describe("consultas con tablas incrustadas contra Supabase local", () => {
     expect(fila.commitment.meeting_id).toBe(fixture.meeting);
     expect(fila.meeting.id).toBe(fixture.meeting);
     expect(fila.student).not.toBeNull();
-    expect(fila.student.id).toBe(ids.student);
+    expect(fila.student!.id).toBe(ids.student);
   });
 
   it("listCommitments filtra por estudiante", async () => {

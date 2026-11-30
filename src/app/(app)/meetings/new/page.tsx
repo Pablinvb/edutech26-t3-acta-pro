@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { NewMeetingForm } from "@/app/(app)/meetings/new/new-meeting-form";
+import { MeetingKindForm } from "@/app/(app)/meetings/new/meeting-kind-form";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Nueva reunión" };
@@ -15,8 +15,7 @@ export default async function NewMeetingPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-ink">Nueva reunión</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          El listado de estudiantes proviene del conector de datos institucionales. En esta versión ese conector es
-          un proveedor simulado con datos ficticios.
+          Seleccione el tipo de reunión para comenzar.
         </p>
       </header>
 
@@ -28,7 +27,7 @@ export default async function NewMeetingPage() {
           </CardDescription>
         </CardHeader>
         <CardBody>
-          <NewMeetingForm students={students} />
+          <MeetingKindForm students={students} />
         </CardBody>
       </Card>
     </div>

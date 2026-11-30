@@ -17,7 +17,7 @@ export function MeetingHeader({ detail, current }: { detail: MeetingDetail; curr
           </Link>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">{meeting.title}</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {student.full_name} · {student.grade ?? "Sin grado"} {student.section ?? ""} ·{" "}
+            {student ? [student.full_name,student.grade,student.section].filter(Boolean).join(" · ") : "Reunión institucional"} ·{" "}
             {formatDateTime(meeting.scheduled_at)}
           </p>
         </div>

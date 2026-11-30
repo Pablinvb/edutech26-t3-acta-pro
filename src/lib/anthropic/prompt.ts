@@ -37,7 +37,7 @@ export function buildMinutesUserMessage(
   const participants = detail.participants
     .map((participant) => {
       const speaker = participant.speaker_label ? ` (${participant.speaker_label})` : "";
-      return `- ${participant.display_name} — ${participant.participant_type}${speaker}`;
+      return `- ${participant.display_name} — ${participant.position_title ?? participant.participant_type}${speaker}`;
     })
     .join("\n");
 
@@ -54,7 +54,7 @@ Motivo declarado al convocar: ${detail.meeting.reason ?? "No consta"}
 Fecha de la reunión: ${meetingDate}
 Año de referencia para fechas relativas: ${year}
 Institución: ${detail.institution.name}
-Estudiante: ${detail.student.full_name} — ${detail.student.grade ?? "grado no consta"} ${detail.student.section ?? ""}
+${detail.student ? "Estudiante: " + [detail.student.full_name,detail.student.grade,detail.student.section].filter(Boolean).join(" · ") : "Reunión institucional. Orden del día: " + (detail.meeting.agenda ?? "")}
 
 PARTICIPANTES
 ${participants || "- No consta"}

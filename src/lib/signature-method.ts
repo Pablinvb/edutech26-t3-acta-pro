@@ -1,6 +1,7 @@
 import type { SignatureVerificationMethod } from "@/lib/types";
 
 const labels: Record<SignatureVerificationMethod, string> = {
+  manuscrita_declarada: "Firma manuscrita digitalizada · identidad declarada",
   no_registrado: "Método no registrado",
   sesion_verificada: "Sesión docente verificada",
   presencial_atestiguada: "Firma presencial atestiguada",

@@ -47,7 +47,9 @@ async function dibujarFirma(page: Page, canvas: Locator) {
   await page.mouse.up();
 }
 
-test("recorrido completo contra Supabase local", async ({ page }) => {
+for (const mode of ["verified","family","institutional"] as const) test("recorrido completo " + mode, async ({ page }) => {
+  test.skip(PAGADO && mode !== "verified", "El recorrido adicional usa solo proveedores simulados.");
+  expect((await admin.from("institutions").update({handwriting_authorized:mode !== "verified"}).eq("id",datos.institucion)).error).toBeNull();
   let meetingId = "";
   let minutesId = "";
   let documentId = "";
@@ -63,20 +65,39 @@ test("recorrido completo contra Supabase local", async ({ page }) => {
 
   await test.step("2. crear la reunión", async () => {
     await page.goto("/meetings/new");
+    if(mode === "institutional") {
+      await page.getByLabel("Tipo de reunión").selectOption("institutional");
+      await page.getByLabel("Título",{exact:true}).fill("Consejo institucional ficticio");
+      await page.getByLabel("Fecha y hora local").fill("2026-12-01T09:30");
+      await page.getByLabel("Lugar").fill("Sala de pruebas");
+      await page.getByLabel("Motivo y objetivos").fill("Planificar el semestre");
+      await page.getByLabel("Orden del día").fill("Revisar el plan");
+      await page.getByRole("button",{name:"Agregar participante"}).click();
+      for(const [i,cargo] of ["Rector","Vicerrector","Docente"].entries()){
+        await page.getByLabel("Nombre completo").nth(i).fill(cargo+" de prueba");
+        await page.getByLabel("Cargo",{exact:true}).nth(i).fill(cargo);
+        if(i<2) await page.getByLabel("Firma requerida").nth(i).check();
+      }
+      await page.getByLabel("Presidencia").first().check();
+      await page.getByLabel("Secretaría").nth(1).check();
+      await page.getByRole("button",{name:"Crear reunión institucional"}).click();
+    } else {
     await page.getByLabel("Estudiante").selectOption({ index: 0 });
     await page.getByLabel("Título de la reunión").fill("Reunión de validación funcional");
     await page.getByLabel("Fecha y hora").fill("2026-12-01T09:30");
     await page.getByRole("button", { name: "Crear y continuar" }).click();
 
+    }
     await expect(page).toHaveURL(/\/meetings\/[0-9a-f-]{36}/);
     meetingId = page.url().match(/\/meetings\/([0-9a-f-]{36})/)![1];
   });
 
   await test.step("3. confirmar participantes", async () => {
+    if(mode==="institutional"){await page.getByRole("link",{name:"Continuar a consentimiento y grabación"}).click();return;}
     await page.getByRole("link", { name: /Participantes/ }).first().click();
     await expect(page.getByRole("heading", { name: /Confirme quiénes están presentes/ })).toBeVisible();
 
-    const casillas = page.getByRole("checkbox");
+    const casillas = page.locator('form:has(button:text("Confirmar y continuar")) input[type=checkbox]:enabled');
     const total = await casillas.count();
     for (let i = 0; i < total; i += 1) await casillas.nth(i).check();
 
@@ -173,10 +194,12 @@ test("recorrido completo contra Supabase local", async ({ page }) => {
     // digitos. El codigo se siembra porque su entrega va por Resend, que es un
     // servicio externo sin equivalente local; lo que viene despues -la
     // reautenticacion con la contrasena y `verify_signing_code`- es real.
+    if(mode==="verified"){
     await page.getByLabel("Contraseña docente").fill(datos.contrasena);
     const codigo = await sembrarCodigoDeFirma(minutesId);
     await page.getByLabel("Código del representante").fill(codigo);
 
+    } else {await expect(page.getByLabel("Código del representante")).toHaveCount(0);}
     const boton = page.getByRole("button", { name: "Firmar y generar PDF" });
     await expect(boton).toBeEnabled();
     await boton.click();

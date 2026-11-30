@@ -110,7 +110,7 @@ export interface AuditInput {
 export interface DocumentListItem {
   document: DocumentRecord;
   meeting: Meeting;
-  student: Student;
+  student: Student | null;
 }
 
 /**

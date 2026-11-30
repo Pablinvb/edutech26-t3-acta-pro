@@ -11,6 +11,8 @@ export const metadata: Metadata = { title: "Participantes" };
 export default async function ParticipantsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { detail, session } = await loadMeeting(id);
+  if (detail.meeting.meeting_kind === "institutional") return <section><MeetingHeader detail={detail} current="participants" /><h2>Participantes institucionales</h2><ul>{detail.participants.map(p => <li key={p.id}>{p.display_name} · {p.position_title} {p.department} {p.chair && "· Presidencia"} {p.secretary && "· Secretaría"} {p.required_signer && "· Firmante"}</li>)}</ul><a href={`/meetings/${id}/record`}>Continuar a consentimiento y grabación</a></section>;
+  if (!detail.student) throw new Error("Falta el estudiante de la reunión familiar.");
   const planning = ["scheduled", "ready"].includes(detail.meeting.status) &&
     detail.participants.every(p => p.consent_status === "pending");
   // Quién puede registrar o rectificar al representante: el docente

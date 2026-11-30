@@ -121,7 +121,7 @@ export default async function DashboardPage() {
           ) : (
             <ul className="grid gap-3">
               {upcoming.slice(0, 5).map((meeting) => (
-                <MeetingCard key={meeting.id} meeting={meeting} student={studentById.get(meeting.student_id)} />
+                <MeetingCard key={meeting.id} meeting={meeting} student={meeting.student_id ? studentById.get(meeting.student_id) : undefined} />
               ))}
             </ul>
           )}
@@ -163,7 +163,7 @@ export default async function DashboardPage() {
           </h2>
           <ul className="grid gap-3">
             {inProgress.map((meeting) => (
-              <MeetingCard key={meeting.id} meeting={meeting} student={studentById.get(meeting.student_id)} />
+              <MeetingCard key={meeting.id} meeting={meeting} student={meeting.student_id ? studentById.get(meeting.student_id) : undefined} />
             ))}
           </ul>
         </section>
@@ -192,7 +192,7 @@ export default async function DashboardPage() {
                   <CardHeader className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <CardTitle className="truncate">{meeting.title}</CardTitle>
-                      <p className="mt-1 text-sm text-ink-muted">{student.full_name}</p>
+                      <p className="mt-1 text-sm text-ink-muted">{student?.full_name ?? "Institucional"}</p>
                     </div>
                     <Badge tone="verified">
                       <ShieldCheckIcon className="size-3.5" />

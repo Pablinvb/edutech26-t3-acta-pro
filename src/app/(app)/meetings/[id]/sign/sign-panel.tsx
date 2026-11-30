@@ -30,10 +30,12 @@ export function SignPanel({
   signers,
   alreadySigned,
   verifyIdentity,
+  institutional, handwritten,
   existingDocument,
   emailAvailable,
   representativeEmail,
 }: {
+  institutional?: boolean; handwritten?: boolean;
   verifyIdentity: boolean;
   minutesId: string;
   signers: Signer[];
@@ -50,7 +52,7 @@ export function SignPanel({
   const [document, setDocument] = useState<DocumentResult | null>(existingDocument);
   const [emailState, setEmailState] = useState<{ sent: boolean; simulated: boolean; message: string } | null>(null);
 
-  const required = signers.filter((signer) => signer.role === "teacher" || signer.role === "representative");
+  const required = institutional ? signers : signers.filter((signer) => signer.role === "teacher" || signer.role === "representative");
   const [password,setPassword] = useState("");
   const [code,setCode] = useState("");
   const [codeSent,setCodeSent] = useState(false);
@@ -64,7 +66,7 @@ export function SignPanel({
     } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo enviar el código."); }
     finally { setBusy(false); }
   }
-  const ready = (!verifyIdentity || (!!representativeEmail && password.length > 0 && code.length === 6)) && required.every((signer) => drawings[signer.id] && accepted[signer.id]);
+  const ready = required.length > 0 && (!verifyIdentity || (!!representativeEmail && password.length > 0 && code.length === 6)) && required.every((signer) => drawings[signer.id] && accepted[signer.id]);
 
   async function generateDocument(): Promise<DocumentResult> {
     const response = await fetch(`/api/documents/${minutesId}/pdf`, { method: "POST" });
@@ -81,8 +83,10 @@ export function SignPanel({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          ...(handwritten ? {method:"handwritten"} : {}),
           ...(verifyIdentity ? {password,code} : {}),
           signatures: required.map((signer) => ({
+            participant_id: signer.id,
             signer_name: signer.name,
             signer_role: signer.role,
             signature_data_url: drawings[signer.id],
@@ -189,7 +193,7 @@ export function SignPanel({
                     className="mt-0.5 size-4 accent-[#0b1f66]"
                   />
                   <span>
-                    {ACCEPTANCE_TEXT}
+                    {handwritten && <span className="block">Identidad declarada por la persona que dibuja la firma.</span>}{ACCEPTANCE_TEXT}
                     <span className="mt-1 block text-xs text-ink-subtle">
                       Versión del texto: <code className="font-mono">{ACCEPTANCE_TEXT_VERSION}</code>
                     </span>

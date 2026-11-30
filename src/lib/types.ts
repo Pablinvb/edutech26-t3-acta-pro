@@ -23,6 +23,7 @@ export type MinutesStatus = "draft" | "approved";
 export type SpeakerLabel = string;
 
 export interface Institution {
+  handwriting_authorized?: boolean;
   id: string;
   name: string;
   address: string | null;
@@ -65,7 +66,10 @@ export interface Meeting {
   id: string;
   institution_id: string;
   teacher_id: string;
-  student_id: string;
+  meeting_kind?: "family" | "institutional";
+  venue?: string | null;
+  agenda?: string | null;
+  student_id: string | null;
   title: string;
   reason: string | null;
   scheduled_at: string | null;
@@ -78,6 +82,11 @@ export interface Meeting {
 }
 
 export interface MeetingParticipant {
+  position_title?: string | null;
+  department?: string | null;
+  chair?: boolean;
+  secretary?: boolean;
+  required_signer?: boolean;
   id: string;
   meeting_id: string;
   participant_type: ParticipantType;
@@ -118,6 +127,8 @@ export interface MinutesRecord {
 }
 
 export interface Signature {
+  participant_id?: string;
+  position_title?: string | null;
   id: string;
   minutes_id: string;
   signer_name: string;
@@ -147,6 +158,7 @@ export interface Signature {
  * que fingir que todas las firmas se verificaron igual.
  */
 export type SignatureVerificationMethod =
+  | "manuscrita_declarada"
   | "no_registrado"
   | "docente_reautenticado"
   /** Capturada con la docente presente, sin verificar la identidad de quien firma. */
@@ -205,7 +217,7 @@ export interface CommitmentTracking {
 export interface CommitmentWithContext {
   commitment: CommitmentTracking;
   meeting: Meeting;
-  student: Student;
+  student: Student | null;
 }
 
 export type AuditAction =
@@ -236,7 +248,11 @@ export type AuditAction =
   | "capture.opened"
   | "capture.cancelled"
   | "capture.transcribed"
-  | "capture.recovered";
+  | "capture.recovered"
+  // Catalogo de grabaciones de PLAUD. El audio y los titulos no entran en
+  // los metadatos: el nombre de una grabacion puede llevar el de un estudiante.
+  | "plaud.catalogue.synced"
+  | "plaud.import.requested";
 
 export interface AuditLog {
   id: string;
@@ -251,7 +267,7 @@ export interface AuditLog {
 /** Vista compuesta usada por la interfaz para no encadenar consultas. */
 export interface MeetingDetail {
   meeting: Meeting;
-  student: Student;
+  student: Student | null;
   teacher: Profile;
   representatives: Representative[];
   participants: MeetingParticipant[];

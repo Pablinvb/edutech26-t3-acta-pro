@@ -97,11 +97,11 @@ const baseInput: GenerationInput = {
     started_at: detail.meeting.started_at,
   },
   student: {
-    id: detail.student.id,
-    full_name: detail.student.full_name,
-    grade: detail.student.grade,
-    section: detail.student.section,
-    external_id: detail.student.external_id,
+    id: detail.student!.id,
+    full_name: detail.student!.full_name,
+    grade: detail.student!.grade,
+    section: detail.student!.section,
+    external_id: detail.student!.external_id,
   },
   participants: detail.participants.map((participant) => ({
     display_name: participant.display_name,
@@ -242,8 +242,8 @@ describe("reproducibilidad de los bytes del PDF", () => {
   it("la ruta de almacenamiento es la misma porque depende del hash", async () => {
     const buffer = await renderToBuffer(MinutesDocument(props));
     const hash = sha256Hex(new Uint8Array(buffer));
-    expect(buildStoragePath(detail.institution.id, detail.student.id, documentCode, hash)).toBe(
-      buildStoragePath(detail.institution.id, detail.student.id, documentCode, hash),
+    expect(buildStoragePath(detail.institution.id, detail.student!.id, documentCode, hash)).toBe(
+      buildStoragePath(detail.institution.id, detail.student!.id, documentCode, hash),
     );
   }, 60_000);
 

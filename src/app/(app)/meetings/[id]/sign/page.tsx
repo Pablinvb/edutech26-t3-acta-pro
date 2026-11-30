@@ -37,16 +37,18 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
 
   const [signatures, documents] = await Promise.all([
     session.repository.listSignatures(record.id),
-    session.repository.listDocuments(detail.institution.id, { studentId: detail.student.id }),
+    session.repository.listDocuments(detail.institution.id, { studentId: detail.student?.id }),
   ]);
 
+  const institutional = detail.meeting.meeting_kind === "institutional";
+  const handwritten = detail.institution.handwriting_authorized === true;
   const signers: Signer[] = detail.participants
-    .filter((participant) => participant.participant_type !== "student")
+    .filter((participant) => institutional ? participant.required_signer : participant.participant_type !== "student")
     .map((participant) => ({
       id: participant.id,
       name: participant.display_name,
       role: participant.participant_type,
-      roleLabel: ROLE_LABEL[participant.participant_type] ?? "Participante",
+      roleLabel: participant.position_title ?? ROLE_LABEL[participant.participant_type] ?? "Participante",
     }));
 
   const existing = documents.find((item) => item.document.minutes_id === record.id && item.document.kind === "final")?.document ?? null;
@@ -86,7 +88,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
           ))}
         </ul>
       )}
-      {!hasRepresentative || !verifiedRepresentative ? (
+      {institutional && !handwritten ? <Alert tone="review" title="Autorización institucional pendiente">La institución debe autorizar las firmas manuscritas digitalizadas.</Alert> : !institutional && (!hasRepresentative || !verifiedRepresentative) ? (
         <Alert tone="danger" title="Falta vincular al representante para la firma">
           <p>La persona registrada como «Otro participante» no es reconocida como representante legal.
             No se ha borrado a nadie: ACTA PRO conserva su participación y sus intervenciones, pero
@@ -114,18 +116,20 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
           </ButtonLink>
         </Alert>
       ) : (
-        <>{!verifiedRepresentative.email && <Alert tone="review" title="Falta el correo del representante">
+        <>{!institutional && !handwritten && verifiedRepresentative && !verifiedRepresentative.email && <Alert tone="review" title="Falta el correo del representante">
           {verifiedRepresentative.full_name} está vinculado al estudiante. Registre el correo comprobado para solicitar el código.
           <ButtonLink href={`/meetings/${id}/participants`} size="sm" className="mt-3">Completar ficha del representante</ButtonLink>
         </Alert>}
         <SignPanel
-          verifyIdentity={session.mode === "supabase"}
+          handwritten={handwritten}
+          institutional={institutional}
+          verifyIdentity={session.mode === "supabase" && !handwritten}
           minutesId={record.id}
           signers={signers}
           alreadySigned={signatures.length > 0}
           existingDocument={existingDocument}
           emailAvailable={isResendConfigured()}
-          representativeEmail={verifiedRepresentative.email}
+          representativeEmail={verifiedRepresentative?.email ?? null}
         /></>
       )}
     </div>

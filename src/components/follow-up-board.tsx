@@ -197,7 +197,7 @@ export function FollowUpBoard({ items }: { items: CommitmentWithContext[] }) {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-ink">{item.commitment.description}</p>
                     <p className="mt-1 text-xs text-ink-subtle">
-                      {item.commitment.responsible ?? "Responsable no consta"} · {item.student.full_name} ·{" "}
+                      {item.commitment.responsible ?? "Responsable no consta"} · {item.student?.full_name ?? "Institucional"} ·{" "}
                       <Link
                         href={`/meetings/${item.commitment.meeting_id}`}
                         className="text-brand-400 hover:underline"
@@ -252,7 +252,7 @@ function CommitmentChip({
         {item.commitment.description}
       </span>
       <span className="mt-1 block truncate text-[0.68rem] text-ink-subtle">
-        {item.student.full_name}
+        {item.student?.full_name ?? "Institucional"}
         {item.commitment.due_date ? ` · ${shortDate(item.commitment.due_date)}` : ""}
       </span>
     </button>

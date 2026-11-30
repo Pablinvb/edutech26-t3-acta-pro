@@ -25,7 +25,7 @@ export default async function RepositoryPage({
   // Agrupación por estudiante y, dentro de cada uno, por fecha descendente.
   const grouped = new Map<string, typeof documents>();
   for (const item of documents) {
-    const key = item.student.id;
+    const key = item.student?.id ?? "institutional";
     grouped.set(key, [...(grouped.get(key) ?? []), item]);
   }
 
@@ -74,9 +74,9 @@ export default async function RepositoryPage({
           {[...grouped.entries()].map(([studentId, items]) => (
             <section key={studentId} aria-labelledby={`student-${studentId}`} className="space-y-3">
               <h2 id={`student-${studentId}`} className="text-lg font-semibold text-ink">
-                {items[0].student.full_name}
+                {items[0].student?.full_name ?? "Reuniones institucionales"}
                 <span className="ml-2 text-sm font-normal text-ink-muted">
-                  {items[0].student.grade ?? ""} {items[0].student.section ?? ""}
+                  {items[0].student?.grade ?? ""} {items[0].student?.section ?? ""}
                 </span>
               </h2>
               <ul className="grid gap-3">

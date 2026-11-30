@@ -28,6 +28,8 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   "capture.cancelled": "Captura cancelada",
   "capture.transcribed": "Captura transcrita",
   "capture.recovered": "Capturas interrumpidas cerradas",
+  "plaud.catalogue.synced": "Catálogo de PLAUD sincronizado",
+  "plaud.import.requested": "Importación de grabación solicitada",
 };
 
 export function AuditTrail({ entries }: { entries: AuditLog[] }) {

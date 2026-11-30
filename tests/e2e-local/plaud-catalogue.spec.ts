@@ -1,0 +1,33 @@
+import { randomUUID,createHash } from "node:crypto";
+import { test,expect } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { leerMontaje } from "./fixture";
+import { subirArchivo } from "../../src/lib/plaud/upload.mjs";
+
+test("catálogo sintético, asociación autorizada e integridad del archivo privado",async({request,baseURL})=>{
+ const d=leerMontaje();
+ const db=createClient(d.apiUrl,d.serviceKey,{auth:{persistSession:false}});
+ const auth=createClient(d.apiUrl,d.anonKey,{auth:{persistSession:false}});
+ const {data}=await auth.auth.signInWithPassword({email:d.correo,password:d.contrasena});
+ const token=data.session!.access_token;
+ const headers={Authorization:"Bearer "+token};
+ const fileId="f_"+randomUUID().replaceAll("-","");
+ const meetingId=randomUUID();
+ expect((await db.from("meetings").insert({id:meetingId,student_id:d.estudiante,teacher_id:d.docenteId,institution_id:d.institucion,title:"Prueba del catálogo",status:"ready"})).error).toBeNull();
+ const catalogue="/api/plaud/catalogue";
+ for(let i=0;i<2;i++)expect((await request.put(catalogue,{headers,data:{recordings:[{fileId,title:"Audio sintético",seconds:2}]}})).ok()).toBe(true);
+ const list=await (await request.get(catalogue,{headers})).json();
+ expect(list.recordings.filter((r:{file_id:string})=>r.file_id===fileId)).toHaveLength(1);
+ const associate=()=>request.post(catalogue,{headers,data:{fileId,meetingId}});
+ expect((await associate()).status()).toBe(403);
+ expect((await db.from("meeting_participants").insert({meeting_id:meetingId,participant_type:"teacher",participant_ref_id:d.docenteId,display_name:"Docente de prueba",consent_status:"granted",consent_at:new Date().toISOString(),consent_text_version:"fixture"})).error).toBeNull();
+ expect((await associate()).ok()).toBe(true);
+ expect((await associate()).status()).toBe(409);
+ process.env.NEXT_PUBLIC_SUPABASE_URL=d.apiUrl;
+ process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=d.anonKey;
+ const audio=Buffer.alloc(2048,0x21);
+ const captureSessionId=await subirArchivo({base:baseURL,token,meetingId,fileId,segundos:2,audio,tipo:"audio/mpeg"});
+ expect((await request.post(catalogue+"/imported",{headers,data:{resultado:"importada",fileId,captureSessionId}})).ok()).toBe(true);
+ const capture=await db.from("capture_sessions").select("audio_sha256").eq("id",captureSessionId).single();
+ expect(capture.data?.audio_sha256).toBe(createHash("sha256").update(audio).digest("hex"));
+});

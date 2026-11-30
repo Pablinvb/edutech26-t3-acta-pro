@@ -47,7 +47,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ docum
         </Link>
         <h1 className="text-2xl font-bold tracking-tight text-ink">{detail.meeting.title}</h1>
         <p className="text-sm text-ink-muted">
-          {detail.student.full_name} · {formatDateTime(document.created_at)}
+          {detail.student?.full_name ?? "Institucional"} · {formatDateTime(document.created_at)}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <Badge tone="info">{document.document_code}</Badge>

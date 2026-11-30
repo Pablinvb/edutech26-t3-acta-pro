@@ -145,7 +145,7 @@ export class DemoRepository implements Repository {
     const meeting = await this.getMeeting(id);
     if (!meeting) return null;
     const [student, teacher, institution] = await Promise.all([
-      this.getStudent(meeting.student_id),
+      meeting.student_id ? this.getStudent(meeting.student_id) : null,
       this.getProfile(meeting.teacher_id),
       this.getInstitution(meeting.institution_id),
     ]);

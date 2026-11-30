@@ -36,7 +36,7 @@ export default async function MeetingsPage() {
       ) : (
         <ul className="grid gap-3">
           {meetings.map((meeting) => (
-            <MeetingCard key={meeting.id} meeting={meeting} student={studentById.get(meeting.student_id)} />
+            <MeetingCard key={meeting.id} meeting={meeting} student={meeting.student_id ? studentById.get(meeting.student_id) : undefined} />
           ))}
         </ul>
       )}
