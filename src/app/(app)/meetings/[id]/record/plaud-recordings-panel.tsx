@@ -73,7 +73,8 @@ export function PlaudRecordingsPanel({ meetingId }: { meetingId: string }) {
   }, []);
 
   useEffect(() => {
-    void consultar();
+    const timer = window.setTimeout(() => { void consultar(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [consultar]);
 
   async function pedirImportacion(fileId: string) {
