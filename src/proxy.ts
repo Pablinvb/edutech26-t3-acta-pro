@@ -31,12 +31,21 @@ export async function proxy(request: NextRequest) {
     ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
     : "";
   const chatWsUrl = process.env.NEXT_PUBLIC_CHAT_WS_URL || "http://127.0.0.1:8081";
-  let chatOrigins = "http://127.0.0.1:8081 ws://127.0.0.1:8081 http://localhost:8081 ws://localhost:8081";
+  let chatOrigins =
+    "http://127.0.0.1:8081 ws://127.0.0.1:8081 http://localhost:8081 ws://localhost:8081 http://172.30.18.30:* ws://172.30.18.30:* http://172.30.18.30 ws://172.30.18.30 https://*.app.github.dev";
   try {
     const parsed = new URL(chatWsUrl);
     chatOrigins += ` ${parsed.origin} ws://${parsed.host} wss://${parsed.host}`;
   } catch {
     // ignore
+  }
+  const agendaUrl = process.env.NEXT_PUBLIC_AGENDA_API_URL;
+  if (agendaUrl) {
+    try {
+      chatOrigins += ` ${new URL(agendaUrl).origin}`;
+    } catch {
+      // ignore
+    }
   }
   const policy = [
     "default-src 'self'",

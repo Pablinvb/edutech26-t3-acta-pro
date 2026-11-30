@@ -39,6 +39,14 @@ export const CalendarIcon = (props: IconProps) => (
   </Base>
 );
 
+export const AgendaIcon = (props: IconProps) => (
+  <Base {...props}>
+    <rect x="3" y="4" width="18" height="17" rx="2.5" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+    <path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01" />
+  </Base>
+);
+
 export const DocumentIcon = (props: IconProps) => (
   <Base {...props}>
     <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
