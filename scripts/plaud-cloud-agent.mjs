@@ -1,6 +1,12 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
 import { createClient } from "@supabase/supabase-js";
 
+import { leerOculto } from "./entrada-oculta.mjs";
 import { ejecutarCli, descargarAudio, enlaceDePlaud } from "./plaud-cli-import.mjs";
 import { grabacionesDelCli } from "./plaud-cloud-parse.mjs";
 import { respuestaApi, subirArchivo } from "../src/lib/plaud/upload.mjs";
@@ -61,10 +67,125 @@ function argumento(nombre) {
   return process.argv.includes("--" + nombre);
 }
 
+/**
+ * Un fallo detiene el agente, pero **lanzando**, no con `process.exit`.
+ *
+ * El motivo es concreto y se vio en Windows: salir con `process.exit` mientras
+ * la entrada estándar está en modo crudo deja un descriptor de libuv a medio
+ * cerrar, y Node aborta con `Assertion failed: !(handle->flags &
+ * UV_HANDLE_CLOSING)`. Ese aborto tapaba el error de verdad. Lanzando, el
+ * cierre ordenado ocurre antes de que el proceso termine.
+ */
+class FalloDelAgente extends Error {
+  constructor(mensaje) {
+    super(mensaje);
+    this.name = "FalloDelAgente";
+    this.esPropio = true;
+  }
+}
+
 function exigir(condicion, mensaje) {
-  if (!condicion) {
-    console.error("\n  " + mensaje + "\n");
-    process.exit(1);
+  if (!condicion) throw new FalloDelAgente(mensaje);
+}
+
+/**
+ * El texto de un error, sin arrastrar nada que no deba verse.
+ *
+ * Los errores de red de este agente pueden traer el enlace temporal de PLAUD,
+ * que es una credencial de un solo uso. Se recortan las URL con parámetros
+ * antes de imprimir nada, y así se puede mostrar el motivo real en lugar del
+ * «revise sesión y conexión» que no decía nada.
+ */
+function mensajeSeguro(error) {
+  const texto = error instanceof Error ? error.message : String(error);
+  return texto.replace(/https?:\/\/[^\s]+/g, (url) => {
+    try {
+      const u = new URL(url);
+      return u.origin + u.pathname + (u.search ? "?<parámetros omitidos>" : "");
+    } catch {
+      return "<url omitida>";
+    }
+  });
+}
+
+/**
+ * Dónde se guarda el resguardo de sesión, y qué se guarda exactamente.
+ *
+ * Se guarda **solo el token de renovación**, nunca la contraseña y nunca el
+ * token de acceso. El de renovación sirve para pedir sesiones nuevas sin volver
+ * a preguntar nada, que es lo que hace viable una sincronización periódica; y
+ * Supabase lo rota en cada uso, de modo que un resguardo robado deja de valer
+ * en cuanto el agente vuelve a ejecutarse.
+ *
+ * Vive fuera del repositorio, en el perfil del usuario, para que no pueda
+ * acabar en un commit por descuido.
+ */
+function rutaDelResguardo() {
+  const base = process.env.LOCALAPPDATA ?? process.env.XDG_STATE_HOME ?? homedir();
+  return join(base, "acta-pro", "agente-plaud", "sesion.json");
+}
+
+/**
+ * Restringe el archivo a su dueño.
+ *
+ * `chmod` basta en Unix. En Windows no hace nada útil, así que se usa `icacls`:
+ * se rompe la herencia y se concede acceso solo al usuario actual. Si la orden
+ * no está disponible no se interrumpe el trabajo, pero **se advierte**, porque
+ * un resguardo legible por cualquiera del equipo no es lo que se prometió.
+ */
+function restringirAlDueno(ruta) {
+  try {
+    chmodSync(ruta, 0o600);
+  } catch { /* sin efecto en Windows */ }
+  if (process.platform !== "win32") return;
+  try {
+    execFileSync("icacls", [ruta, "/inheritance:r", "/grant:r", `${process.env.USERNAME}:F`], {
+      stdio: "ignore",
+    });
+  } catch {
+    console.warn("  aviso: no se pudo restringir el resguardo de sesión a su usuario.");
+  }
+}
+
+function leerResguardo(correo, proyecto) {
+  try {
+    const datos = JSON.parse(readFileSync(rutaDelResguardo(), "utf8"));
+    if (datos.correo !== correo || datos.proyecto !== proyecto) return null;
+    return typeof datos.renovacion === "string" && datos.renovacion ? datos.renovacion : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarResguardo(correo, proyecto, renovacion) {
+  try {
+    const ruta = rutaDelResguardo();
+    mkdirSync(dirname(ruta), { recursive: true });
+    writeFileSync(ruta, JSON.stringify({ correo, proyecto, renovacion }, null, 2), { mode: 0o600 });
+    restringirAlDueno(ruta);
+  } catch {
+    // Que no se pueda guardar no es motivo para abortar: solo significa que la
+    // próxima ejecución volverá a pedir la contraseña.
+    console.warn("  aviso: no se pudo guardar el resguardo de sesión.");
+  }
+}
+
+/**
+ * Pide la contraseña por el terminal, sin eco.
+ *
+ * La mecánica vive en `scripts/entrada-oculta.mjs`, separada precisamente
+ * porque el defecto anterior —`readline` con el eco silenciado, que colaba
+ * caracteres de control dentro de la contraseña— era invisible a las pruebas
+ * al estar enredado con la entrada estándar. Ahora se puede probar.
+ */
+async function contrasenaDelTerminal(correo) {
+  try {
+    return await leerOculto([
+      `\n  Contraseña de ACTA PRO para ${correo}`,
+      "  (no se mostrará al teclear; pulse Intro al terminar)",
+    ]);
+  } catch (fallo) {
+    throw new FalloDelAgente(mensajeSeguro(fallo));
   }
 }
 
@@ -74,7 +195,16 @@ function exigir(condicion, mensaje) {
  * Es la del **propio docente**, no una cuenta de servicio: así el servidor
  * aplica las mismas reglas que si hubiera entrado por el navegador, y el
  * catálogo que se publica queda atado a su identidad. No se usa nunca la clave
- * de servicio: un agente en el equipo de alguien no debe tenerla.
+ * de servicio: un agente en el equipo de alguien no debe tenerla, y acuñar una
+ * sesión ajena con ella sería suplantación, no autenticación.
+ *
+ * Cuatro formas de llegar a la sesión, en este orden:
+ *
+ * 1. `ACTA_PRO_ACCESS_TOKEN`, para ejecución desatendida.
+ * 2. El **resguardo de renovación** guardado en una ejecución anterior. Es lo
+ *    que permite sincronizar cada media hora sin preguntar nada.
+ * 3. `ACTA_PRO_PASSWORD`, que sigue admitiéndose por compatibilidad.
+ * 4. La contraseña **teclada en el terminal**, que es la que no deja rastro.
  */
 async function sesionDeActaPro() {
   const base = process.env.ACTA_PRO_URL;
@@ -88,16 +218,46 @@ async function sesionDeActaPro() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const clave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const correo = process.env.ACTA_PRO_EMAIL;
-  const contrasena = process.env.ACTA_PRO_PASSWORD;
   exigir(
-    url && clave && correo && contrasena,
+    url && clave && correo,
     "Defina ACTA_PRO_ACCESS_TOKEN, o bien NEXT_PUBLIC_SUPABASE_URL, " +
-      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, ACTA_PRO_EMAIL y ACTA_PRO_PASSWORD.",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY y ACTA_PRO_EMAIL.",
   );
 
   const auth = createClient(url, clave, { auth: { persistSession: false } });
+  const proyecto = new URL(url).host;
+
+  // Primero el resguardo. Si sigue siendo válido, no se pregunta nada.
+  const renovacion = leerResguardo(correo, proyecto);
+  if (renovacion) {
+    const { data, error } = await auth.auth.refreshSession({ refresh_token: renovacion });
+    if (!error && data.session) {
+      // Supabase rota el token de renovación: hay que guardar el nuevo o la
+      // próxima ejecución volverá a pedir la contraseña.
+      guardarResguardo(correo, proyecto, data.session.refresh_token);
+      console.log("  sesión renovada sin pedir contraseña");
+      return { base, token: data.session.access_token };
+    }
+    console.log("  el resguardo de sesión caducó; hace falta la contraseña");
+  }
+
+  const contrasena = process.env.ACTA_PRO_PASSWORD || (await contrasenaDelTerminal(correo));
+
   const { data, error } = await auth.auth.signInWithPassword({ email: correo, password: contrasena });
-  exigir(!error && data.session, "No se pudo iniciar sesión en ACTA PRO con esas credenciales.");
+  if (error || !data?.session) {
+    // Se dice el motivo **real**. El mensaje genérico de antes hacía parecer
+    // que la contraseña estaba mal cuando el fallo podía ser otro, y eso
+    // llevaba a teclearla una y otra vez sin razón.
+    const codigo = error?.code ? ` [${error.code}]` : "";
+    // La longitud de lo capturado es el dato que distingue una contraseña
+    // equivocada de una captura corrompida. Se muestra solo al fallar.
+    throw new FalloDelAgente(
+      `No se pudo iniciar sesión en ACTA PRO: ${error?.message ?? "no se obtuvo sesión"}${codigo}\n` +
+        `  proyecto: ${proyecto}\n` +
+        `  se capturaron ${[...contrasena].length} caracteres de contraseña`,
+    );
+  }
+  if (data.session.refresh_token) guardarResguardo(correo, proyecto, data.session.refresh_token);
   return { base, token: data.session.access_token };
 }
 
@@ -207,7 +367,11 @@ async function main() {
   console.log("\n  listo\n");
 }
 
-main().catch(() => {
-  console.error("No se completó la sincronización. Revise sesión y conexión.");
-  process.exit(1);
+main().catch((fallo) => {
+  console.error("\n  " + mensajeSeguro(fallo) + "\n");
+  // `exitCode` en lugar de `process.exit`: deja que Node cierre la entrada
+  // estándar por su cuenta. Salir a la fuerza con el terminal en modo crudo es
+  // lo que provocaba el aborto `UV_HANDLE_CLOSING` en Windows, que además
+  // tapaba este mismo mensaje.
+  process.exitCode = 1;
 });

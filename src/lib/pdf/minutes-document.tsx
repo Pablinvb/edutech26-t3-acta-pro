@@ -2,7 +2,7 @@ import { signatureMethodLabel } from "@/lib/signature-method";
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { Minutes } from "@/lib/schemas/minutes";
-import type { MeetingDetail, Signature } from "@/lib/types";
+import type { MeetingDetail, MinutesRosterEntry, Signature } from "@/lib/types";
 import { ACCEPTANCE_TEXT } from "@/lib/consent";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
@@ -108,6 +108,13 @@ export interface MinutesPdfProps {
    */
   contentSha256: string;
   generator: "anthropic" | "demo";
+  /**
+   * Listado de firmantes de **esta versión**, cuando el acta es una
+   * rectificación. Vacío en un acta ordinaria, que usa el de la reunión.
+   */
+  roster?: MinutesRosterEntry[];
+  /** Motivo de la rectificación, para que el documento diga por qué existe. */
+  rectificationReason?: string | null;
 }
 export function MinutesDocument({
   detail,
@@ -120,8 +127,20 @@ export function MinutesDocument({
   generatedAt,
   contentSha256,
   generator,
+  roster = [],
+  rectificationReason = null,
 }: MinutesPdfProps) {
   const { meeting, student, institution, participants } = detail;
+
+  // Quien no estuvo en la sesión no puede aparecer como si hubiera estado. El
+  // listado versionado lo distingue con `source_participant_id` nulo, y esa
+  // distinción tiene que llegar al papel: un acta rectificada la suscriben
+  // personas que no asistieron, y el documento lo dice.
+  const asistenciaPorFirma = new Map(
+    roster.map((entrada) => [entrada.id, entrada.source_participant_id !== null]),
+  );
+  const estuvoPresente = (firma: Signature) =>
+    !firma.roster_id || (asistenciaPorFirma.get(firma.roster_id) ?? true);
 
   return (
     <Document
@@ -345,6 +364,18 @@ export function MinutesDocument({
           <Text style={styles.declaration}>{ACCEPTANCE_TEXT}</Text>
         </View>
 
+        {rectificationReason ? (
+          <View style={styles.section} wrap={false}>
+            <Text style={styles.sectionTitle}>Acta rectificatoria</Text>
+            <Text>
+              Esta es la versión {version} del acta y rectifica la versión anterior, que **permanece
+              firmada y archivada** con su propia huella. Esta versión no la sustituye ni la anula:
+              la corrige y explica por qué.
+            </Text>
+            <Text style={styles.declaration}>Motivo de la rectificación: {rectificationReason}</Text>
+          </View>
+        ) : null}
+
         <View style={styles.section} wrap={false}>
           <Text style={styles.sectionTitle}>Firmas</Text>
           {signatures.length === 0 ? (
@@ -363,6 +394,11 @@ export function MinutesDocument({
                     </Text>
                     <Text style={styles.meta}>
                       Firma manuscrita digitalizada · texto {signature.acceptance_text_version}
+                    </Text>
+                    <Text style={styles.meta}>
+                      {estuvoPresente(signature)
+                        ? "Presente en la sesión"
+                        : "No asistió a la sesión · suscribe la rectificación"}
                     </Text>
                   </View>
                 </View>

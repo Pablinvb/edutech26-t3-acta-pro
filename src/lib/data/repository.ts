@@ -14,6 +14,7 @@ import type {
   MeetingParticipant,
   MeetingStatus,
   MinutesRecord,
+  MinutesRosterEntry,
   ParticipantType,
   Profile,
   Representative,
@@ -160,6 +161,16 @@ export interface Repository {
   updateMinutes(id: string, patch: Partial<MinutesRecord>): Promise<MinutesRecord>;
 
   listSignatures(minutesId: string): Promise<Signature[]>;
+  /** Listado de firmantes de una versión concreta; vacío si no es rectificación. */
+  listMinutesRoster(minutesId: string): Promise<MinutesRosterEntry[]>;
+  /** Abre la rectificación de un acta sellada; idempotente. */
+  createRectification(minutesId: string, reason: string, additional: unknown[]): Promise<string>;
+  /** Añade una persona al listado de una rectificación en borrador; idempotente por nombre. */
+  addRectificationParticipant(minutesId: string, person: unknown): Promise<string>;
+  /** Desiste de una rectificación que todavía no se firmó. */
+  cancelRectification(minutesId: string): Promise<void>;
+  /** Recoge las firmas manuscritas de una versión rectificada. */
+  signRectification(minutesId: string, signatures: unknown[], acceptanceTextVersion: string): Promise<void>;
   addSignature(input: NewSignatureInput): Promise<Signature>;
 
   /**

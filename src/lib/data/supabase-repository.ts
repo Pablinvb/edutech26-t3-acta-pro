@@ -15,6 +15,7 @@ import type {
   MeetingDetail,
   MeetingParticipant,
   MinutesRecord,
+  MinutesRosterEntry,
   Profile,
   Representative,
   Signature,
@@ -58,6 +59,20 @@ import { DOCUMENTS_BUCKET } from "@/lib/supabase/admin";
  */
 const MEETING_STUDENT_FK = "meetings_student_id_fkey";
 
+/**
+ * Un fallo de **regla de negocio** levantado por una función de Postgres.
+ *
+ * Conserva el código de Postgres —`42501` sin autorización, `23514` regla
+ * incumplida, `22023` entrada inválida— para que la ruta HTTP elija el estado
+ * correcto en lugar de devolver un 500 para todo.
+ */
+export class RepositoryRuleError extends Error {
+  constructor(message: string, readonly code: string | null) {
+    super(message);
+    this.name = "RepositoryRuleError";
+  }
+}
+
 /** Fila de `minutes` tal como está en Postgres. */
 interface MinutesRow {
   id: string;
@@ -81,6 +96,10 @@ interface MinutesRow {
   approved_at: string | null;
   generator: MinutesRecord["generator"];
   model: string | null;
+  supersedes_minutes_id: string | null;
+  rectification_reason: string | null;
+  rectified_by: string | null;
+  rectified_at: string | null;
 }
 
 function rowToMinutes(row: MinutesRow): MinutesRecord {
@@ -106,6 +125,12 @@ function rowToMinutes(row: MinutesRow): MinutesRecord {
     accepted_language_flags: row.accepted_language_flags ?? [],
     generated_at: row.generated_at,
     approved_at: row.approved_at,
+    // Nulos cuando la migración de rectificación no está aplicada todavía: el
+    // acta sigue siendo legible, simplemente no es una rectificación.
+    supersedes_minutes_id: row.supersedes_minutes_id ?? null,
+    rectification_reason: row.rectification_reason ?? null,
+    rectified_by: row.rectified_by ?? null,
+    rectified_at: row.rectified_at ?? null,
     generator: row.generator,
     model: row.model,
   };
@@ -444,6 +469,63 @@ export class SupabaseRepository implements Repository {
     if (handwritten.error?.code === "PGRST205" || handwritten.error?.code === "42P01") return (data ?? []) as Signature[];
     if (handwritten.error) throw new Error("No se pudieron consultar las firmas presenciales.");
     return [...(data ?? []), ...(handwritten.data ?? [])] as Signature[];
+  }
+
+  /**
+   * El listado de firmantes de **esta versión** del acta.
+   *
+   * Vacío para las actas que no son rectificaciones, y eso es lo correcto: su
+   * listado es el de la reunión. Se tolera que la tabla no exista todavía para
+   * que un entorno sin la migración aplicada siga funcionando en lugar de caerse.
+   */
+  async listMinutesRoster(minutesId: string): Promise<MinutesRosterEntry[]> {
+    const { data, error } = await this.db
+      .from("minutes_roster")
+      .select("*")
+      .eq("minutes_id", minutesId)
+      .order("created_at");
+    if (error?.code === "PGRST205" || error?.code === "42P01") return [];
+    if (error) throw new Error("No se pudo leer el listado de la versión del acta.");
+    return (data ?? []) as MinutesRosterEntry[];
+  }
+
+  /**
+   * Abre la rectificación de un acta firmada y devuelve la versión nueva.
+   *
+   * Toda la validación vive en la función de Postgres, que además bloquea la
+   * reunión y es idempotente: repetir la llamada devuelve la misma versión en
+   * lugar de abrir una segunda. Replicar esas reglas aquí abriría la puerta a
+   * que las dos se desincronicen.
+   */
+  async createRectification(minutesId: string, reason: string, additional: unknown[]) {
+    const { data, error } = await this.db.rpc("create_minutes_rectification", {
+      p_minutes: minutesId, p_reason: reason, p_additional: additional,
+    });
+    if (error) throw new RepositoryRuleError(error.message, error.code ?? null);
+    return data as string;
+  }
+
+  /** Añade una persona al listado de una rectificación en borrador. */
+  async addRectificationParticipant(minutesId: string, person: unknown) {
+    const { data, error } = await this.db.rpc("add_rectification_participant", {
+      p_minutes: minutesId, p_person: person,
+    });
+    if (error) throw new RepositoryRuleError(error.message, error.code ?? null);
+    return data as string;
+  }
+
+  /** Desiste de una rectificación que todavía no está firmada. */
+  async cancelRectification(minutesId: string) {
+    const { error } = await this.db.rpc("cancel_minutes_rectification", { p_minutes: minutesId });
+    if (error) throw new RepositoryRuleError(error.message, error.code ?? null);
+  }
+
+  /** Recoge las firmas manuscritas de una versión rectificada. */
+  async signRectification(minutesId: string, signatures: unknown[], acceptanceTextVersion: string) {
+    const { error } = await this.db.rpc("sign_rectification", {
+      p_minutes: minutesId, p_signatures: signatures, p_version: acceptanceTextVersion,
+    });
+    if (error) throw new RepositoryRuleError(error.message, error.code ?? null);
   }
 
   async addSignature(input: NewSignatureInput) {

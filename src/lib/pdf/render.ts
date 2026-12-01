@@ -94,7 +94,7 @@ export function documentTimestamp(input: {
  * cambia y el documento se vuelve a generar en lugar de reutilizar uno hecho
  * con el formato anterior. Súbala al modificar `minutes-document.tsx`.
  */
-export const PDF_GENERATOR_VERSION = "2026-11-27.1";
+export const PDF_GENERATOR_VERSION = "2026-11-30.1";
 
 export interface GenerationInput {
   minutesId: string;
@@ -130,6 +130,24 @@ export interface GenerationInput {
     consent_at: string | null;
     consent_text_version: string | null;
   }[];
+  /**
+   * Listado de firmantes de **esta versión** del acta.
+   *
+   * Vacío en un acta ordinaria, que usa el listado de la reunión. En una
+   * rectificación es lo que manda, y `presente` distingue a quien estuvo en la
+   * sesión de quien solo suscribe la corrección.
+   */
+  roster?: {
+    display_name: string;
+    position_title: string | null;
+    department: string | null;
+    chair: boolean;
+    secretary: boolean;
+    required_signer: boolean;
+    presente: boolean;
+  }[];
+  /** Vínculo de rectificación, cuando el acta lo es. */
+  rectification?: { supersedes: string; reason: string | null } | null;
   signatures: {
     signer_name: string;
     signer_role: string;
@@ -137,6 +155,8 @@ export interface GenerationInput {
     signature_path: string;
     verification_method?: string;
     acceptance_text_version: string;
+    /** Cómo llegó esta persona a firmar: presente, o suscribiendo la rectificación. */
+    attendance?: string;
   }[];
 }
 
@@ -179,6 +199,11 @@ export function generationFingerprint(input: GenerationInput): string {
           consent_text_version: p.consent_text_version,
         }))
         .sort((a, b) => canonicalize(a).localeCompare(canonicalize(b))),
+      // El listado de la versión y el vínculo de rectificación son parte del
+      // documento: si cambian, el PDF dice otra cosa y no puede conservar la
+      // misma huella.
+      roster: [...(input.roster ?? [])].sort((a, b) => canonicalize(a).localeCompare(canonicalize(b))),
+      rectification: input.rectification ?? null,
       signatures: [...input.signatures]
         .map((s) => ({
           signer_name: s.signer_name,
@@ -186,9 +211,12 @@ export function generationFingerprint(input: GenerationInput): string {
           signed_at: s.signed_at,
           acceptance_text_version: s.acceptance_text_version,
           verification_method: s.verification_method ?? "no_registrado",
+          attendance: s.attendance ?? "presente_en_la_sesion",
           signature_sha256: sha256Hex(s.signature_path),
         }))
-        .sort((a, b) => a.signer_role.localeCompare(b.signer_role)),
+        // Por nombre y no por papel: en una rectificación varias personas
+        // comparten el papel `other` y ordenar por él no sería estable.
+        .sort((a, b) => a.signer_name.localeCompare(b.signer_name) || a.signer_role.localeCompare(b.signer_role)),
     }),
   );
 }

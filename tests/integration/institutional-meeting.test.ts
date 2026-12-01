@@ -10,7 +10,6 @@ import { ACCEPTANCE_TEXT_VERSION, CONSENT_TEXT_VERSION } from "@/lib/consent";
 import { generarBorrador } from "@/lib/anthropic/provider";
 import { generateMinutesDocument } from "@/lib/documents/generate";
 import { resetEnvCache } from "@/lib/env";
-import type { Session } from "@/lib/session";
 
 /**
  * El recorrido de una **reunión institucional** de principio a fin: rector,
@@ -61,7 +60,6 @@ describe("reunión institucional, de la creación al PDF firmado", () => {
   let repo: SupabaseRepository;
   let actor: string;
   let cliente: SupabaseClient;
-  let sesion: Session;
   let reunion = "";
   let actaId = "";
   let rutaDelPdf = "";
@@ -109,9 +107,6 @@ describe("reunión institucional, de la creación al PDF firmado", () => {
       }),
     );
 
-    const perfil = await repo.getProfile(actor);
-    const institucion = await repo.getInstitution(ids.institution);
-    sesion = { profile: perfil!, institution: institucion!, mode: "supabase", repository: repo };
   }, 180_000);
 
   afterAll(async () => {

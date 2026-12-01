@@ -18,7 +18,7 @@ import type {
   Signature,
   Student,
   StudentRepresentative,
-  TranscriptSegment,
+  TranscriptSegment,  MinutesRosterEntry,
 } from "@/lib/types";
 import {
   demoInstitution,
@@ -325,6 +325,38 @@ export class DemoRepository implements Repository {
     if (!record) throw new NotFoundError("el acta", id);
     Object.assign(record, patch, { id: record.id, meeting_id: record.meeting_id });
     return record;
+  }
+
+  /**
+   * El modo de demostracion no tiene rectificaciones.
+   *
+   * Devolver lista vacia es lo correcto, no un hueco: un acta sin listado
+   * versionado usa el listado de la reunion, que es el comportamiento de
+   * siempre.
+   */
+  async listMinutesRoster(): Promise<MinutesRosterEntry[]> {
+    return [];
+  }
+
+  /**
+   * La rectificación necesita un expediente real: firmas selladas, un PDF con
+   * su huella y auditoría. El modo de demostración no los tiene, así que lo
+   * dice en lugar de simular una versión nueva que no significaría nada.
+   */
+  async createRectification(): Promise<string> {
+    throw new Error("La rectificación de actas requiere una base de datos real.");
+  }
+
+  async addRectificationParticipant(): Promise<string> {
+    throw new Error("La rectificación de actas requiere una base de datos real.");
+  }
+
+  async cancelRectification(): Promise<void> {
+    throw new Error("La rectificación de actas requiere una base de datos real.");
+  }
+
+  async signRectification(): Promise<void> {
+    throw new Error("La rectificación de actas requiere una base de datos real.");
   }
 
   async listSignatures(minutesId: string) {

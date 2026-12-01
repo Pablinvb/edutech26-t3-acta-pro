@@ -15,7 +15,7 @@ import type {
   DocumentRecord,
   MeetingDetail,
   MinutesRecord,
-  Signature,
+  Signature,  SignerAttendance,
 } from "@/lib/types";
 
 /**
@@ -65,6 +65,23 @@ export async function generateMinutesDocument(
 ): Promise<GeneratedDocument> {
   const { repository, record, detail, signatures } = input;
 
+  // El listado de **esta versión**. Para un acta normal viene vacío, y lo
+  // correcto entonces es el listado de la reunión. Para una rectificación es
+  // la única fuente válida: el acta la suscriben personas que pueden no haber
+  // estado en la sesión, y el documento tiene que decirlo en lugar de
+  // insinuar que todas estuvieron.
+  const roster = await repository.listMinutesRoster(record.id);
+  const rosterPorId = new Map(roster.map((entrada) => [entrada.id, entrada]));
+
+  /** Cómo llegó cada firmante a suscribir esta versión. */
+  const asistencia = (firma: Signature): SignerAttendance => {
+    if (!firma.roster_id) return "presente_en_la_sesion";
+    const entrada = rosterPorId.get(firma.roster_id);
+    return entrada && entrada.source_participant_id === null
+      ? "suscribe_la_rectificacion"
+      : "presente_en_la_sesion";
+  };
+
   const signedRoles = new Set(signatures.filter(s => s.minutes_id === record.id).map(s => s.signer_role));
   const approved = record.status === "approved" &&
     ["signed", "sent"].includes(detail.meeting.status) &&
@@ -84,7 +101,10 @@ export async function generateMinutesDocument(
     version: record.version,
     meetingId: record.meeting_id,
     content,
-    signerNames: signatures.map((signature) => signature.signer_name),
+    // La asistencia entra en la huella: si una firma pasara de «presente» a
+    // «suscribe la rectificación», el documento diría algo distinto y no puede
+    // conservar el mismo SHA-256.
+    signerNames: signatures.map((signature) => `${signature.signer_name}|${asistencia(signature)}`),
   });
 
   // Fecha determinista: el momento al que corresponde el contenido, no el del
@@ -134,6 +154,18 @@ export async function generateMinutesDocument(
       consent_at: participant.consent_at,
       consent_text_version: participant.consent_text_version,
     })),
+    roster: roster.map((entrada) => ({
+      display_name: entrada.display_name,
+      position_title: entrada.position_title,
+      department: entrada.department,
+      chair: entrada.chair,
+      secretary: entrada.secretary,
+      required_signer: entrada.required_signer,
+      presente: entrada.source_participant_id !== null,
+    })),
+    rectification: record.supersedes_minutes_id
+      ? { supersedes: record.supersedes_minutes_id, reason: record.rectification_reason ?? null }
+      : null,
     signatures: signatures.map((signature) => ({
       signer_name: signature.signer_name,
       signer_role: signature.signer_role,
@@ -141,6 +173,7 @@ export async function generateMinutesDocument(
       signature_path: signature.signature_path,
       verification_method: signature.verification_method,
       acceptance_text_version: signature.acceptance_text_version,
+      attendance: asistencia(signature),
     })),
   });
 
@@ -167,6 +200,8 @@ export async function generateMinutesDocument(
       generatedAt,
       contentSha256,
       generator: record.generator,
+      roster,
+      rectificationReason: record.rectification_reason ?? null,
     }),
   );
 

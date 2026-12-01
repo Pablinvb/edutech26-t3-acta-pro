@@ -124,6 +124,19 @@ export interface MinutesRecord {
   approved_at: string | null;
   generator: "anthropic" | "demo";
   model: string | null;
+  /**
+   * La versión del acta que esta rectifica, cuando lo es.
+   *
+   * Nulo en un acta ordinaria. Cuando no lo es, el acta anterior **sigue
+   * existiendo, firmada y sellada**: una rectificación no sustituye lo que se
+   * firmó, se pone al lado y dice por qué.
+   */
+  supersedes_minutes_id?: string | null;
+  /** Por qué se rectificó. Obligatorio cuando hay rectificación. */
+  rectification_reason?: string | null;
+  /** Quién abrió la rectificación. */
+  rectified_by?: string | null;
+  rectified_at?: string | null;
 }
 
 export interface Signature {
@@ -149,7 +162,43 @@ export interface Signature {
   signed_by: string | null;
   /** Cómo se verificó a quien firma. */
   verification_method: SignatureVerificationMethod;
+  /**
+   * Fila del listado versionado a la que corresponde la firma, cuando el acta
+   * es una rectificación.
+   *
+   * Nulo en todas las firmas anteriores, que cuelgan de `meeting_participants`.
+   * Es lo que permite que una versión rectificada tenga firmantes que no
+   * estuvieron en la sesión **sin tocar el listado de la reunión**, que registra
+   * un hecho y no se reescribe.
+   */
+  roster_id?: string | null;
 }
+
+/**
+ * Una persona en el listado de firmantes de **una versión** del acta.
+ *
+ * No sustituye a `MeetingParticipant`: aquel registra quién estuvo en la
+ * reunión, esto registra quién suscribe esta versión del documento. En un acta
+ * rectificada las dos listas difieren, y confundirlas haría que el PDF diera a
+ * entender que alguien estuvo en una sesión a la que no asistió.
+ */
+export interface MinutesRosterEntry {
+  id: string;
+  minutes_id: string;
+  /** Nulo cuando la persona no estuvo en la sesión y solo suscribe la rectificación. */
+  source_participant_id: string | null;
+  display_name: string;
+  participant_type: ParticipantType;
+  position_title: string | null;
+  department: string | null;
+  chair: boolean;
+  secretary: boolean;
+  required_signer: boolean;
+  created_at: string;
+}
+
+/** Cómo llegó una persona a firmar esta versión del acta. */
+export type SignerAttendance = "presente_en_la_sesion" | "suscribe_la_rectificacion";
 
 /**
  * Formas de verificar a quien firma, de menos a más fuerte.
