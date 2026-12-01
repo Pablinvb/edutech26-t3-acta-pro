@@ -20,7 +20,8 @@ import type {
   Representative,
   Signature,
   Student,
-  TranscriptSegment,
+  TranscriptSegment,  MinutesProvenance,
+  MinutesSourceKind,
 } from "@/lib/types";
 
 export interface NewMeetingInput {
@@ -163,6 +164,18 @@ export interface Repository {
   listSignatures(minutesId: string): Promise<Signature[]>;
   /** Listado de firmantes de una versión concreta; vacío si no es rectificación. */
   listMinutesRoster(minutesId: string): Promise<MinutesRosterEntry[]>;
+  /** Registra de dónde salió el texto de un acta. Se escribe una sola vez. */
+  createMinutesProvenance(input: {
+    minutes_id: string;
+    source_kind: MinutesSourceKind;
+    source_capture_session_id?: string | null;
+    source_plaud_file_id?: string | null;
+    source_audio_sha256?: string | null;
+    source_text?: string | null;
+    authored_by: string;
+  }): Promise<MinutesProvenance>;
+  /** La procedencia de un acta, o null si nació sin registrarla. */
+  getMinutesProvenance(minutesId: string): Promise<MinutesProvenance | null>;
   /** Abre la rectificación de un acta sellada; idempotente. */
   createRectification(minutesId: string, reason: string, additional: unknown[]): Promise<string>;
   /** Añade una persona al listado de una rectificación en borrador; idempotente por nombre. */

@@ -110,6 +110,45 @@ export interface TranscriptSegment {
   created_at: string;
 }
 
+/**
+ * De dónde salió el texto de un acta.
+ *
+ * No es una etiqueta decorativa: un acta redactada a mano presentada como
+ * generada por IA, o al revés, falsea quién responde de su contenido.
+ *
+ * - `anthropic` y `demo` son el camino de siempre, desde la transcripción.
+ * - `resumen_plaud` cuando se elabora a partir del resumen del dispositivo,
+ *   que es lo que salva una reunión cuya diarización no sirve para atribuir.
+ * - `redaccion_humana` cuando la escribe la persona responsable.
+ */
+export type MinutesGenerator = "anthropic" | "demo" | "resumen_plaud" | "redaccion_humana";
+
+/** De dónde salió el texto, con el detalle que el PDF no necesita ver. */
+export type MinutesSourceKind = "transcripcion_ia" | "resumen_plaud" | "redaccion_humana";
+
+/**
+ * Procedencia del texto de un acta y su vínculo con la evidencia.
+ *
+ * Vive aparte del acta porque `source_text` —el resumen pegado— puede
+ * contener los mismos datos sensibles que el acta depura, y así tiene su propia
+ * política de acceso.
+ */
+export interface MinutesProvenance {
+  minutes_id: string;
+  source_kind: MinutesSourceKind;
+  source_capture_session_id: string | null;
+  source_plaud_file_id: string | null;
+  /** Huella del audio tal como se guardó: ata el acta a su evidencia. */
+  source_audio_sha256: string | null;
+  source_text: string | null;
+  source_text_sha256: string | null;
+  authored_by: string;
+  authored_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
 export interface MinutesRecord {
   id: string;
   meeting_id: string;
@@ -122,7 +161,7 @@ export interface MinutesRecord {
   accepted_language_flags: number[];
   generated_at: string;
   approved_at: string | null;
-  generator: "anthropic" | "demo";
+  generator: MinutesGenerator;
   model: string | null;
   /**
    * La versión del acta que esta rectifica, cuando lo es.
@@ -285,6 +324,18 @@ export type AuditAction =
   | "minutes.edited"
   | "minutes.approved"
   | "minutes.reopened"
+  // Un acta que no nace del generador: desde el resumen del dispositivo o
+  // redactada por la persona responsable. Se audita aparte de
+  // `minutes.generated` precisamente para que el expediente no confunda
+  // quién escribió el texto.
+  | "minutes.created_from_source"
+  | "minutes.rectification_created"
+  | "minutes.rectification_participant_added"
+  | "minutes.rectification_cancelled"
+  | "minutes.rectification_signed"
+  // Traslado y consulta de una agenda con datos identificables.
+  | "meeting.agenda_restricted"
+  | "meeting.agenda_restricted_read"
   | "commitment.status_changed"
   | "minutes.signed"
   | "document.generated"

@@ -27,10 +27,40 @@ export const FactSchema = z.object({
   source_segment_ids: segmentIds,
 });
 
+/**
+ * Si un responsable es una persona concreta o todavía un colectivo.
+ *
+ * Existe porque «Dirección» o «Equipo directivo» **no son** un responsable: no
+ * se le puede pedir cuentas a un colectivo, y convertirlo en tarea individual
+ * inventando un nombre es peor que dejarlo pendiente. El texto literal se
+ * conserva y el estado dice que falta la asignación nominal.
+ */
+export const ResponsibleStatusSchema = z
+  .enum(["asignado", "pendiente_de_asignacion"])
+  .default("asignado");
+
+/**
+ * Si una fecha es una fecha o todavía una referencia relativa.
+ *
+ * «Jueves», «la próxima semana» o «antes de las vacaciones» no sirven al
+ * seguimiento, y resolverlos por cuenta propia es inventar. Se guarda el texto
+ * tal como se dijo en `due_date_text` y el estado avisa de que falta
+ * confirmarlo.
+ */
+export const DueDateStatusSchema = z
+  .enum(["confirmada", "pendiente_de_confirmar"])
+  .default("confirmada");
+
 export const AgreementSchema = z.object({
   description: z.string(),
   responsible: z.string().nullable(),
+  /** `pendiente_de_asignacion` cuando `responsible` es un colectivo. */
+  responsible_status: ResponsibleStatusSchema.optional(),
   due_date: z.string().nullable().describe("Fecha en formato YYYY-MM-DD, o null si no consta."),
+  /** Lo que se dijo, literal, cuando no es una fecha: «jueves», «en enero». */
+  due_date_text: z.string().nullable().optional(),
+  /** `pendiente_de_confirmar` cuando solo hay una referencia relativa. */
+  due_date_status: DueDateStatusSchema.optional(),
   source_segment_ids: segmentIds,
 });
 

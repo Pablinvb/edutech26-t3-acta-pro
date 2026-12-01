@@ -2,7 +2,8 @@ import { signatureMethodLabel } from "@/lib/signature-method";
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { Minutes } from "@/lib/schemas/minutes";
-import type { MeetingDetail, MinutesRosterEntry, Signature } from "@/lib/types";
+import type { MeetingDetail, MinutesGenerator, MinutesRosterEntry, Signature } from "@/lib/types";
+import { etiquetaDeOrigen, requiereAvisoDeAtribucion } from "@/lib/minutes-source";
 import { ACCEPTANCE_TEXT } from "@/lib/consent";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
@@ -107,7 +108,7 @@ export interface MinutesPdfProps {
    * conservan y se muestran por separado en el repositorio.
    */
   contentSha256: string;
-  generator: "anthropic" | "demo";
+  generator: MinutesGenerator;
   /**
    * Listado de firmantes de **esta versión**, cuando el acta es una
    * rectificación. Vacío en un acta ordinaria, que usa el de la reunión.
@@ -361,6 +362,14 @@ export function MinutesDocument({
               ? "La persona docente responsable revisó el contenido de esta acta y lo aprobó antes de su firma. El borrador fue producido con apoyo automatizado y sometido a revisión humana."
               : "Este documento aún no cuenta con aprobación humana."}
           </Text>
+          {requiereAvisoDeAtribucion(generator) ? (
+            <Text style={styles.declaration}>
+              Este acta no procede de una atribución automática de intervenciones. Su contenido fue
+              elaborado por la persona responsable a partir de las fuentes indicadas y revisado antes
+              de la firma. El audio original y su transcripción se conservan como evidencias
+              independientes en el expediente.
+            </Text>
+          ) : null}
           <Text style={styles.declaration}>{ACCEPTANCE_TEXT}</Text>
         </View>
 
@@ -410,7 +419,7 @@ export function MinutesDocument({
         <View style={styles.footer} fixed>
           <Text>
             {documentCode} · versión {version} · generado el {formatDateTime(generatedAt)} ·{" "}
-            {generator === "anthropic" ? "borrador asistido por IA revisado por la docente" : "borrador de demostración"}
+            {etiquetaDeOrigen(generator)}
           </Text>
           <Text style={styles.mono}>SHA-256 del contenido: {contentSha256}</Text>
           <Text>

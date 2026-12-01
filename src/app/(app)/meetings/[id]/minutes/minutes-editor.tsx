@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -11,15 +12,16 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { SourceSegments, type SourceSegment } from "@/components/source-segments";
 import { ArrowDownIcon, SparkIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { etiquetaDeOrigen } from "@/lib/minutes-source";
 import type { Minutes } from "@/lib/schemas/minutes";
-import type { MinutesStatus } from "@/lib/types";
+import type { MinutesGenerator, MinutesStatus } from "@/lib/types";
 
 interface Props {
   meetingId: string;
   minutesId: string;
   version: number;
   status: MinutesStatus;
-  generator: "anthropic" | "demo";
+  generator: MinutesGenerator;
   model: string | null;
   draft: Minutes;
   initialContent: Minutes;
@@ -115,7 +117,11 @@ export function MinutesEditor({
           {status === "approved" ? "Aprobada" : "BORRADOR"}
         </Badge>
         <Badge tone="ai">
-          {generator === "anthropic" ? `Borrador generado por ${model ?? "IA"}` : "Borrador de demostración"}
+          {generator === "anthropic"
+            ? `Borrador generado por ${model ?? "IA"}`
+            : /* La procedencia se dice tal cual: un acta redactada a mano no se
+                 presenta como borrador de IA ni al contrario. */
+              `Acta ${etiquetaDeOrigen(generator)}`}
         </Badge>
         <Badge tone="neutral">Versión {version}</Badge>
       </div>

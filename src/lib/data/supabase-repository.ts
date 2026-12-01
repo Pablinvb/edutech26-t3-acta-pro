@@ -20,7 +20,8 @@ import type {
   Representative,
   Signature,
   Student,
-  TranscriptSegment,
+  TranscriptSegment,  MinutesProvenance,
+  MinutesSourceKind,
 } from "@/lib/types";
 import type {
   AuditInput,
@@ -526,6 +527,53 @@ export class SupabaseRepository implements Repository {
       p_minutes: minutesId, p_signatures: signatures, p_version: acceptanceTextVersion,
     });
     if (error) throw new RepositoryRuleError(error.message, error.code ?? null);
+  }
+
+  /**
+   * Registra de dónde salió el texto de un acta.
+   *
+   * Se escribe **una vez**, junto con el acta. El disparador
+   * `protect_provenance` impide reescribirla cuando el acta queda sellada,
+   * salvo la anotación de revisión humana, que es un hecho posterior legítimo.
+   */
+  async createMinutesProvenance(input: {
+    minutes_id: string;
+    source_kind: MinutesSourceKind;
+    source_capture_session_id?: string | null;
+    source_plaud_file_id?: string | null;
+    source_audio_sha256?: string | null;
+    source_text?: string | null;
+    authored_by: string;
+  }): Promise<MinutesProvenance> {
+    const result = await this.admin
+      .from("minutes_provenance")
+      .insert({
+        minutes_id: input.minutes_id,
+        source_kind: input.source_kind,
+        source_capture_session_id: input.source_capture_session_id ?? null,
+        source_plaud_file_id: input.source_plaud_file_id ?? null,
+        source_audio_sha256: input.source_audio_sha256 ?? null,
+        source_text: input.source_text ?? null,
+        // La huella del texto de partida permite demostrar después que nadie
+        // lo alteró para que encajara con el acta.
+        source_text_sha256: input.source_text ? sha256Hex(input.source_text) : null,
+        authored_by: input.authored_by,
+      })
+      .select("*")
+      .single();
+    return unwrap(result, "No se pudo registrar la procedencia del acta") as MinutesProvenance;
+  }
+
+  /** La procedencia de un acta, o `null` para las que nacieron sin registrarla. */
+  async getMinutesProvenance(minutesId: string): Promise<MinutesProvenance | null> {
+    const { data, error } = await this.db
+      .from("minutes_provenance")
+      .select("*")
+      .eq("minutes_id", minutesId)
+      .maybeSingle();
+    if (error?.code === "PGRST205" || error?.code === "42P01") return null;
+    if (error) throw new Error("No se pudo leer la procedencia del acta.");
+    return (data as MinutesProvenance) ?? null;
   }
 
   async addSignature(input: NewSignatureInput) {

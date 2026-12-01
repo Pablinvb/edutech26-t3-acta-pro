@@ -3,6 +3,13 @@ import type { AuditAction, AuditLog } from "@/lib/types";
 
 const ACTION_LABEL: Record<AuditAction, string> = {
   "minutes.reopened": "Acta reabierta para revisión",
+  "minutes.created_from_source": "Acta redactada sin generador de IA",
+  "minutes.rectification_created": "Rectificación del acta abierta",
+  "minutes.rectification_participant_added": "Firmante añadido a la rectificación",
+  "minutes.rectification_cancelled": "Rectificación desistida",
+  "minutes.rectification_signed": "Acta rectificada firmada",
+  "meeting.agenda_restricted": "Agenda trasladada a acceso restringido",
+  "meeting.agenda_restricted_read": "Consulta de la agenda restringida",
   "meeting.created": "Reunión creada",
   "representative.registered": "Ficha de representante registrada",
   "representative.rectified": "Vínculo del representante rectificado",

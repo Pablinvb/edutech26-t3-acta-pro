@@ -18,7 +18,8 @@ import type {
   Signature,
   Student,
   StudentRepresentative,
-  TranscriptSegment,  MinutesRosterEntry,
+  MinutesRosterEntry,
+  TranscriptSegment,
 } from "@/lib/types";
 import {
   demoInstitution,
@@ -336,6 +337,19 @@ export class DemoRepository implements Repository {
    */
   async listMinutesRoster(): Promise<MinutesRosterEntry[]> {
     return [];
+  }
+
+  /**
+   * El modo de demostración no registra procedencia: sus actas son de
+   * demostración y lo dicen por su generador. Lanzar es mejor que devolver un
+   * registro inventado que luego el PDF citaría como evidencia.
+   */
+  async createMinutesProvenance(): Promise<never> {
+    throw new Error("El registro de procedencia requiere una base de datos real.");
+  }
+
+  async getMinutesProvenance(): Promise<null> {
+    return null;
   }
 
   /**
