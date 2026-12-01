@@ -38,7 +38,14 @@ const REFRESCO_MS = 15_000;
  */
 const MINUTOS_PARA_SOSPECHAR = 10;
 
-type Situacion = "sin_importar" | "esperando" | "estancada" | "otra_reunion" | "importada" | "fallida";
+type Situacion =
+  | "sin_importar"
+  | "esperando"
+  | "estancada"
+  | "otra_reunion"
+  | "importada"
+  | "transcrita"
+  | "fallida";
 
 function situacionDe(g: Grabacion, meetingId: string): Situacion {
   if (g.capture_session_id) return "importada";
@@ -55,6 +62,7 @@ const ETIQUETA: Record<Situacion, { texto: string; tono: BadgeTone }> = {
   estancada: { texto: "Esperando al agente", tono: "review" },
   otra_reunion: { texto: "Pedida en otra reunión", tono: "review" },
   importada: { texto: "Importada", tono: "verified" },
+  transcrita: { texto: "Transcrita", tono: "verified" },
   fallida: { texto: "Falló", tono: "danger" },
 };
 
@@ -99,7 +107,21 @@ const ETIQUETA: Record<Situacion, { texto: string; tono: BadgeTone }> = {
  * Bluetooth del dispositivo**, que es otra fuente y vive en el selector de
  * abajo.
  */
-export function PlaudRecordingsPanel({ meetingId }: { meetingId: string }) {
+export function PlaudRecordingsPanel({
+  meetingId,
+  transcripcionHecha = false,
+}: {
+  meetingId: string;
+  /**
+   * Si esta reunión ya tiene su transcripción guardada.
+   *
+   * Lo calcula el servidor a partir del estado de la reunión. El catálogo no
+   * lo sabe —solo conoce la importación— y sin este dato la pantalla ofrecía
+   * «Pedir la transcripción» sobre algo ya transcrito, que es afirmar una cosa
+   * falsa y además invita a un clic que el servidor rechazaría.
+   */
+  transcripcionHecha?: boolean;
+}) {
   const router = useRouter();
   const [grabaciones, setGrabaciones] = useState<Grabacion[] | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -330,14 +352,19 @@ export function PlaudRecordingsPanel({ meetingId }: { meetingId: string }) {
                     ) : null}
                     {situacion === "importada" && deEstaReunion ? (
                       <p className="mt-1 text-xs text-ink-muted">
-                        Audio en el almacenamiento privado, con su huella registrada. Falta pedir la
-                        transcripción.
+                        {transcripcionHecha
+                          ? "Audio en el almacenamiento privado, con su huella registrada, y su transcripción guardada."
+                          : "Audio en el almacenamiento privado, con su huella registrada. Falta pedir la transcripción."}
                       </p>
                     ) : null}
                   </div>
 
                   <span className="flex shrink-0 items-center gap-2">
-                    <Badge tone={estado.tono}>{estado.texto}</Badge>
+                    <Badge tone={estado.tono}>
+                      {situacion === "importada" && deEstaReunion && transcripcionHecha
+                        ? ETIQUETA.transcrita.texto
+                        : estado.texto}
+                    </Badge>
 
                     {/* Importar: solo si nadie la ha pedido todavía. Es lo que
                         impide una importación duplicada desde la pantalla. */}
@@ -362,7 +389,7 @@ export function PlaudRecordingsPanel({ meetingId }: { meetingId: string }) {
 
                     {/* El paso que faltaba: una grabación importada ofrece
                         continuar, en lugar de dejar la pantalla sin salida. */}
-                    {situacion === "importada" && deEstaReunion ? (
+                    {situacion === "importada" && deEstaReunion && !transcripcionHecha ? (
                       <Button
                         size="sm"
                         onClick={() => void pedirTranscripcion(g)}

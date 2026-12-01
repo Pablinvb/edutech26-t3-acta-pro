@@ -52,7 +52,7 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
             cliente tenga que preguntarla y, sobre todo, evita que pueda
             fingirla.
           */}
-          {session.mode === "supabase" && process.env.ACTA_PLAUD_CATALOGUE === "true" && <PlaudRecordingsPanel meetingId={id} />}
+          {session.mode === "supabase" && process.env.ACTA_PLAUD_CATALOGUE === "true" && <PlaudRecordingsPanel meetingId={id} transcripcionHecha={alreadyTranscribed} />}
           <CaptureSource
             meetingId={id}
             localCloud={localCloud}
