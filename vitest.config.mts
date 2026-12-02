@@ -12,6 +12,9 @@ export default defineConfig({
     // Los unitarios y dobles de proveedor también corren dentro del build de Netlify.
     // Siempre arrancan sin credenciales del despliegue.
     env: {
+      CONTEXT: "",
+      ACTA_PREVIEW_SUPABASE_REF: "",
+      ACTA_MINUTES_PROVIDER: "",
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       SUPABASE_SERVICE_ROLE_KEY: "",

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { missingRequiredVariables } from "@/lib/env";
 
 /**
  * Proxy (antes `middleware`) con dos responsabilidades:
@@ -9,23 +10,8 @@ import { createServerClient } from "@supabase/ssr";
  *    continuar con simulaciones silenciosas.
  */
 
-const REQUIRED = [
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "DEEPGRAM_API_KEY",
-  "ANTHROPIC_API_KEY",
-];
-
-const TRUTHY = ["1", "true", "yes", "si", "sí"];
-
-function demoModeEnabled() {
-  const raw = process.env.DEMO_MODE;
-  if (raw === undefined || raw.trim() === "") return true;
-  return TRUTHY.includes(raw.trim().toLowerCase());
-}
-
 export async function proxy(request: NextRequest) {
+  const missing = missingRequiredVariables();
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
     ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
@@ -81,12 +67,11 @@ export async function proxy(request: NextRequest) {
     await supabase.auth.getUser();
   }
 
-  if (!demoModeEnabled()) {
-    const missing = REQUIRED.filter((name) => !process.env[name]);
+  if (missing.length > 0) {
     const path = request.nextUrl.pathname;
     const exempt =
       path.startsWith("/settings") || path.startsWith("/api/health") || path.startsWith("/login");
-    if (missing.length > 0 && !exempt) {
+    if (!exempt) {
       // Se dirige a /login y no a /settings/integrations: esa página exige
       // sesión, y con la configuración incompleta no se puede iniciar sesión,
       // así que el operador acababa en un login mudo sin saber qué faltaba.

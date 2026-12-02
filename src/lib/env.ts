@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPreview, validatePreview } from "./preview-isolation.mjs";
 
 /**
  * Lectura y validación de variables de entorno del servidor.
@@ -135,6 +136,7 @@ export function getEnv(): ServerEnv {
   if (typeof window !== "undefined") {
     throw new Error("getEnv() es exclusivo del servidor: las claves no deben llegar al navegador.");
   }
+  validatePreview(process.env);
   if (cached) return cached;
   // `safeParse` no puede fallar con este esquema (todo es opcional o tiene
   // valor por defecto); usamos parse para conservar los defaults tipados.
@@ -195,5 +197,7 @@ export const REQUIRED_IN_PRODUCTION = [
 
 export function missingRequiredVariables(env = getEnv()): string[] {
   if (env.DEMO_MODE) return [];
-  return REQUIRED_IN_PRODUCTION.filter((key) => !env[key]);
+  const isolatedPreview = isPreview(process.env);
+  return REQUIRED_IN_PRODUCTION.filter((key) => !env[key] &&
+    !(isolatedPreview && (key === "ANTHROPIC_API_KEY" || key === "DEEPGRAM_API_KEY")));
 }

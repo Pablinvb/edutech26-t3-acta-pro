@@ -35,6 +35,7 @@ describe("servicios de procesamiento contra Supabase local", () => {
     // comprueba que Anthropic este configurado antes de llamarlo. La llamada
     // en si esta doblada mas abajo, de modo que esta clave no se usa contra
     // ningun servicio: solo hace que el selector elija el proveedor real.
+    vi.stubEnv("ACTA_MINUTES_PROVIDER", "anthropic");
     vi.stubEnv("ANTHROPIC_API_KEY", "clave-de-prueba-sin-uso");
     const auth = await signedInClient(ids.email);
     actor = auth.userId;

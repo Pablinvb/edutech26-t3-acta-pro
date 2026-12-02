@@ -157,3 +157,5 @@ El guion de reversión existente se redactó para las seis primeras. Para un esq
 ## 8. Previsualización y publicación
 
 Ver [previsualización aislada](NETLIFY_PREVIEW_AISLADO.md). Antes del despliegue final, comprueba el historial remoto, restaura un respaldo en una pila independiente, valida allí las nueve migraciones en orden y solicita autorización específica. La protección de firma exige revisar el valor real de `handwriting_authorized` y preservar la política de cada institución.
+
+El [plan de publicación y recuperación](ENSAYO_PUBLICACION_PRODUCCION.md) especifica el orden completo y el ensayo aislado.

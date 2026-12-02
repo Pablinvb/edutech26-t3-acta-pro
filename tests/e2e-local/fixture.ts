@@ -48,7 +48,7 @@ export function pilaLocal(): { apiUrl: string; anonKey: string; serviceKey: stri
   // Playwright carga estos archivos como CommonJS, de modo que aquí no hay
   // `import.meta`: la ruta se resuelve desde la raíz del proyecto.
   if (process.env.ACTA_TEST_API_URL) {
-    if (process.env.ACTA_TEST_API_URL !== "http://127.0.0.1:54321" || !process.env.ACTA_TEST_ANON_KEY || !process.env.ACTA_TEST_SERVICE_KEY) throw new Error("Pila local de pruebas incorrecta.");
+    if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(process.env.ACTA_TEST_API_URL) || !process.env.ACTA_TEST_ANON_KEY || !process.env.ACTA_TEST_SERVICE_KEY) throw new Error("Pila local de pruebas incorrecta.");
     return {apiUrl:process.env.ACTA_TEST_API_URL,anonKey:process.env.ACTA_TEST_ANON_KEY,serviceKey:process.env.ACTA_TEST_SERVICE_KEY};
   }
   const cli = resolve("node_modules/supabase/dist/supabase.js");

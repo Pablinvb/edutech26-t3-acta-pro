@@ -44,8 +44,14 @@ export function ejecutorLocalHabilitado(): boolean {
   // No basta con una variable en un despliegue remoto para abrir el ejecutor.
   const desarrolloLocal = env.NEXT_PUBLIC_APP_URL === "http://127.0.0.1:3188" &&
     env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321";
-  return desarrolloLocal || (env.ACTA_LOCAL_JOB_RUNNER &&
-    env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321");
+  if (process.env.NETLIFY === "true") return false;
+  if (desarrolloLocal) return true;
+  if (!env.ACTA_LOCAL_JOB_RUNNER) return false;
+  if (env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321") return true;
+  // La pila de ensayo usa puertos propios y exclusivamente el proveedor simulado.
+  return env.ACTA_MINUTES_PROVIDER === "simulado" &&
+    /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(env.NEXT_PUBLIC_SUPABASE_URL ?? "") &&
+    /^http:\/\/(localhost|127\.0\.0\.1):[1-9]\d{0,4}$/.test(env.NEXT_PUBLIC_APP_URL ?? "");
 }
 
 export function rutaDeDespacho(): string {

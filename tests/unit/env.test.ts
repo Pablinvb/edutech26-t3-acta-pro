@@ -11,6 +11,10 @@ import {
 const TOUCHED = [
   ...REQUIRED_IN_PRODUCTION,
   "DEMO_MODE",
+  "ACTA_PREVIEW_SUPABASE_REF",
+  "ACTA_MINUTES_PROVIDER",
+  "CONTEXT",
+  "NETLIFY",
   "DEEPGRAM_DIARIZE_MODEL",
   "ANTHROPIC_MODEL",
   "ANTHROPIC_TIMEOUT_MS",
@@ -49,6 +53,22 @@ describe("missingRequiredVariables", () => {
 
     // Es justo el caso del despliegue: solo falta la clave de Anthropic.
     expect(missingRequiredVariables()).toEqual(["ANTHROPIC_API_KEY"]);
+  });
+
+  it("permite Auth y Storage en un Preview aislado sin claves de IA", () => {
+    const ref = "abcdefghijklmnopqrst";
+    process.env.ACTA_PREVIEW_SUPABASE_REF = ref;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = `https://${ref}.supabase.co`;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-public";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-service";
+    process.env.ACTA_MINUTES_PROVIDER = "simulado";
+    process.env.DEMO_MODE = "false";
+    expect(missingRequiredVariables()).toEqual([]);
+    process.env.DEEPGRAM_API_KEY = "fixture-paid";
+    expect(() => getEnv()).toThrow(/credenciales/);
+    delete process.env.DEEPGRAM_API_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://lmscltbyehofrwtddbfn.supabase.co";
+    expect(() => getEnv()).toThrow(/exclusivo/);
   });
 
   it("trata una variable en blanco como ausente", () => {

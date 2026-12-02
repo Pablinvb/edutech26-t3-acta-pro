@@ -31,6 +31,16 @@
   command = "node scripts/verify-preview-isolation.mjs && npm run verify:ci && npm run build"
   publish = ".next"
 
+[context.deploy-preview.environment]
+  DEMO_MODE = "false"
+  ACTA_MINUTES_PROVIDER = "simulado"
+  ACTA_PLAUD_CATALOGUE = "false"
+
+[context.branch-deploy.environment]
+  DEMO_MODE = "false"
+  ACTA_MINUTES_PROVIDER = "simulado"
+  ACTA_PLAUD_CATALOGUE = "false"
+
 [functions]
   node_bundler = "esbuild"
 
