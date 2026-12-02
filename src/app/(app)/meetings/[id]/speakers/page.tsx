@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { ButtonLink } from "@/components/ui/button";
 import { hasReached } from "@/lib/meeting-state";
+import { isAnthropicConfigured } from "@/lib/env";
 import { proveedorConfigurado } from "@/lib/anthropic/provider";
 import { Alert } from "@/components/ui/alert";
 import { MeetingHeader } from "@/components/meeting-header";
@@ -120,7 +121,7 @@ export default async function SpeakersPage({ params }: { params: Promise<{ id: s
               participantes={participantesParaVoces}
               capturaId={plaud.capture_session_id}
               plaudFileId={plaud.plaud_file_id}
-              iaDisponible={proveedorConfigurado() === "anthropic"}
+              iaDisponible={proveedorConfigurado() === "anthropic" && isAnthropicConfigured()}
               yaHayActa={Boolean(actaExistente)}
             />
           }
@@ -146,7 +147,7 @@ export default async function SpeakersPage({ params }: { params: Promise<{ id: s
               separado del contenido de PLAUD: cada fuente mantiene su procedencia.
             </Alert>
           ) : null}
-          <SpeakersForm usesClaude={proveedorConfigurado() === "anthropic"} meetingId={id} speakers={samples} participants={detail.participants} />
+          <SpeakersForm usesClaude={proveedorConfigurado() === "anthropic" && isAnthropicConfigured()} meetingId={id} speakers={samples} participants={detail.participants} />
         </>
       )}
     </div>
