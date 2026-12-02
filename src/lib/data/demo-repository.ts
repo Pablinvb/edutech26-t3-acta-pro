@@ -340,6 +340,19 @@ export class DemoRepository implements Repository {
   }
 
   /**
+   * El modo de demostración tiene una sola versión del acta: no hay
+   * rectificaciones que historiar.
+   */
+  async listMinutesVersions(meetingId: string): Promise<MinutesRecord[]> {
+    const acta = await this.getLatestMinutes(meetingId);
+    return acta ? [acta] : [];
+  }
+
+  async listDocumentsForMinutes(): Promise<DocumentRecord[]> {
+    return [];
+  }
+
+  /**
    * El modo de demostración no registra procedencia: sus actas son de
    * demostración y lo dicen por su generador. Lanzar es mejor que devolver un
    * registro inventado que luego el PDF citaría como evidencia.

@@ -417,6 +417,35 @@ export class SupabaseRepository implements Repository {
     return data ? rowToMinutes(data as MinutesRow) : null;
   }
 
+  /**
+   * Todas las versiones del acta de una reunión, de la más reciente a la más
+   * antigua.
+   *
+   * Hace falta porque una rectificación **no sustituye** a la versión anterior:
+   * conviven en el expediente, y el historial tiene que poder enseñar las dos
+   * con su estado y su vínculo.
+   */
+  async listMinutesVersions(meetingId: string): Promise<MinutesRecord[]> {
+    const { data, error } = await this.db
+      .from("minutes")
+      .select("*")
+      .eq("meeting_id", meetingId)
+      .order("version", { ascending: false });
+    if (error) throw new Error("No se pudieron leer las versiones del acta.");
+    return ((data ?? []) as MinutesRow[]).map(rowToMinutes);
+  }
+
+  /** Los documentos emitidos de una versión concreta del acta. */
+  async listDocumentsForMinutes(minutesId: string): Promise<DocumentRecord[]> {
+    const { data, error } = await this.db
+      .from("documents")
+      .select("*")
+      .eq("minutes_id", minutesId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error("No se pudieron leer los documentos del acta.");
+    return (data ?? []) as DocumentRecord[];
+  }
+
   async getMinutes(id: string) {
     const { data } = await this.db.from("minutes").select("*").eq("id", id).maybeSingle();
     return data ? rowToMinutes(data as MinutesRow) : null;

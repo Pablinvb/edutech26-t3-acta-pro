@@ -5,6 +5,8 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { MeetingHeader } from "@/components/meeting-header";
 import { SignPanel, type Signer } from "@/app/(app)/meetings/[id]/sign/sign-panel";
+import { RectifyButton } from "@/app/(app)/meetings/[id]/sign/rectify-button";
+import { VersionsHistory } from "@/app/(app)/meetings/[id]/sign/versions-history";
 import { loadMeeting, requireStage } from "@/app/(app)/meetings/[id]/meeting-context";
 import { isResendConfigured } from "@/lib/env";
 import { contentFingerprint, buildDocumentCode } from "@/lib/pdf/render";
@@ -39,6 +41,34 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
     session.repository.listSignatures(record.id),
     session.repository.listDocuments(detail.institution.id, { studentId: detail.student?.id }),
   ]);
+
+  /*
+    Todas las versiones del acta, con sus firmas y sus documentos.
+
+    Una rectificación no sustituye a la anterior: conviven en el expediente, y
+    si la pantalla enseñara solo la última nadie podría ver qué se corrigió ni
+    comparar las huellas. Las firmas se piden por versión porque no se
+    comparten: cada persona suscribe el documento que leyó.
+  */
+  const versiones = await session.repository.listMinutesVersions(id);
+  const firmasPorVersion = new Map<string, typeof signatures>();
+  const documentosPorVersion = new Map<string, Awaited<ReturnType<typeof session.repository.listDocumentsForMinutes>>>();
+  for (const version of versiones) {
+    firmasPorVersion.set(
+      version.id,
+      version.id === record.id ? signatures : await session.repository.listSignatures(version.id),
+    );
+    documentosPorVersion.set(version.id, await session.repository.listDocumentsForMinutes(version.id));
+  }
+
+  // Rectificar solo tiene sentido sobre una versión **sellada**: con firmas o
+  // con PDF definitivo. Un acta sin ellas se edita por el camino normal, y
+  // confundir las dos cosas llenaría el historial de versiones de ruido.
+  const sellada =
+    signatures.length > 0 ||
+    (documentosPorVersion.get(record.id) ?? []).some((d) => d.kind === "final");
+  const esLaUltima = versiones[0]?.id === record.id;
+  const yaRectificada = versiones.some((v) => v.supersedes_minutes_id === record.id);
 
   const institutional = detail.meeting.meeting_kind === "institutional";
   const handwritten = detail.institution.handwriting_authorized === true;
@@ -132,6 +162,17 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
           representativeEmail={verifiedRepresentative?.email ?? null}
         /></>
       )}
+      <VersionsHistory
+        meetingId={id}
+        versiones={versiones}
+        firmasPorVersion={firmasPorVersion}
+        documentosPorVersion={documentosPorVersion}
+      />
+
+      {sellada && esLaUltima && !yaRectificada && session.mode === "supabase" ? (
+        <RectifyButton minutesId={record.id} version={record.version} firmas={signatures.length} />
+      ) : null}
+
     </div>
   );
 }

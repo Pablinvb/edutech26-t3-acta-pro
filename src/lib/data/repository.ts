@@ -164,6 +164,10 @@ export interface Repository {
   listSignatures(minutesId: string): Promise<Signature[]>;
   /** Listado de firmantes de una versión concreta; vacío si no es rectificación. */
   listMinutesRoster(minutesId: string): Promise<MinutesRosterEntry[]>;
+  /** Todas las versiones del acta, de la más reciente a la más antigua. */
+  listMinutesVersions(meetingId: string): Promise<MinutesRecord[]>;
+  /** Los documentos emitidos de una versión concreta. */
+  listDocumentsForMinutes(minutesId: string): Promise<DocumentRecord[]>;
   /** Registra de dónde salió el texto de un acta. Se escribe una sola vez. */
   createMinutesProvenance(input: {
     minutes_id: string;
