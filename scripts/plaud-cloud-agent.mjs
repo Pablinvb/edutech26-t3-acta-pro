@@ -58,6 +58,9 @@ import { respuestaApi, subirArchivo } from "../src/lib/plaud/upload.mjs";
  *   node scripts/plaud-cloud-agent.mjs --sincronizar
  *   node scripts/plaud-cloud-agent.mjs --importar     # trae lo que se haya pedido
  *
+ *   # trae el resumen y la transcripción diarizada que PLAUD ya tiene hechos
+ *   node scripts/plaud-cloud-agent.mjs --importar-resumen \n *     --archivo f_01a2… --reunion ec6beaf6-…
+ *
  * Ninguna credencial se imprime. El enlace temporal del audio de PLAUD tampoco.
  */
 
@@ -344,10 +347,117 @@ async function importarPendientes({ base, token }) {
   return hechas;
 }
 
+/**
+ * Trae a ACTA PRO el contenido que PLAUD ya tiene hecho de una grabación.
+ *
+ * ## Qué resuelve
+ *
+ * La diarización de Deepgram puede fallar, y en la reunión del 30 de noviembre
+ * falló del todo: cinco intervenciones y dos voces para 134 minutos con nueve
+ * personas presentes. PLAUD, sobre el mismo audio, tiene 1396 intervenciones y
+ * diez voces, hechas en el dispositivo.
+ *
+ * Esto lo trae. **No cuesta nada**: el resumen y la transcripción ya existen en
+ * la cuenta, y el CLI solo los descarga. No se pide ninguna transcripción nueva
+ * ni se llama a ningún proveedor de pago.
+ *
+ * ## Qué no hace
+ *
+ * No toca los segmentos de Deepgram, que siguen siendo la evidencia original
+ * con su propia procedencia. Y no decide quién es cada interlocutor: PLAUD
+ * numera voces, y ponerles nombre lo hace la persona en la pantalla.
+ *
+ * El servidor es quien analiza el texto, no este agente: así una versión vieja
+ * del agente no puede depositar una estructura que el servidor no entienda.
+ */
+async function importarResumen({ base, token }, fileId, meetingId) {
+  const limpiar = (texto) => texto.replace(/[[0-9;]*m/g, "");
+
+  // Las piezas se piden por separado porque PLAUD puede tener unas y no otras:
+  // una grabación recién subida tiene audio y todavía no resumen.
+  const pieza = async (args) => {
+    try {
+      return limpiar(await ejecutarCli(args));
+    } catch {
+      return null;
+    }
+  };
+
+  const detalles = await pieza(["file", fileId]);
+  const resumenJson = await pieza(["summary", fileId, "--json"]);
+  const transcripcion = await pieza(["transcript", fileId, "--polished"]);
+  const esquema = await pieza(["transcript", fileId, "--block", "outline"]);
+
+  // El JSON del resumen se manda **crudo**: lo analiza el servidor. Así este
+  // agente no necesita conocer la forma de la respuesta de PLAUD, y una
+  // versión vieja del agente no puede depositar algo mal interpretado.
+  if (!resumenJson && !transcripcion && !esquema) {
+    throw new Error("PLAUD no entregó resumen, transcripción ni esquema de esa grabación.");
+  }
+
+  // Los metadatos salen de `plaud file`, que los imprime como texto.
+  const dato = (etiqueta) =>
+    detalles ? new RegExp("^\s*" + etiqueta + ":\s*(.+)$", "im").exec(detalles)?.[1]?.trim() ?? null : null;
+
+  const duracion = dato("duration");
+  const segundos = duracion
+    ? (() => {
+        const h = /(d+)s*h/.exec(duracion);
+        const m = /(d+)s*m/.exec(duracion);
+        const total = (h ? Number(h[1]) * 3600 : 0) + (m ? Number(m[1]) * 60 : 0);
+        return total > 0 ? total : null;
+      })()
+    : null;
+  const inicio = dato("start_at") ?? dato("created_at");
+
+  const respuesta = await respuestaApi(base, token, "/api/plaud/notes", "POST", {
+    meetingId,
+    fileId,
+    title: dato("name") ?? undefined,
+    recordedAt: inicio ? new Date(inicio + (inicio.endsWith("Z") ? "" : "Z")).toISOString() : undefined,
+    durationSeconds: segundos ?? undefined,
+    deviceSerial: dato("serial_number") ?? undefined,
+    summaryJson: resumenJson ?? undefined,
+    transcriptText: transcripcion ?? undefined,
+    outlineText: esquema ?? undefined,
+  });
+
+  console.log("  intervenciones importadas: " + respuesta.intervenciones);
+  console.log("  voces diferenciadas:       " + respuesta.voces.length);
+  console.log("  bloques temáticos:         " + respuesta.bloques);
+  console.log("  secciones del resumen:     " + respuesta.secciones);
+  console.log("  tareas del resumen:        " + respuesta.tareas);
+  return respuesta;
+}
+
 async function main() {
   const sincroniza = argumento("sincronizar");
   const importa = argumento("importar");
-  exigir(sincroniza || importa, "Use --sincronizar, --importar, o las dos.");
+  const resumen = argumento("importar-resumen");
+  exigir(
+    sincroniza || importa || resumen,
+    "Use --sincronizar, --importar o --importar-resumen.",
+  );
+
+  // `--importar-resumen` necesita saber qué grabación y a qué reunión: no se
+  // adivina ninguna de las dos cosas, porque atar un resumen a la reunión
+  // equivocada falsearía su procedencia.
+  const valor = (nombre) => {
+    const i = process.argv.indexOf("--" + nombre);
+    return i >= 0 ? process.argv[i + 1] : undefined;
+  };
+  const archivo = valor("archivo");
+  const reunionDestino = valor("reunion");
+  if (resumen) {
+    exigir(
+      /^f_[a-f0-9]{32}$/.test(archivo ?? ""),
+      "Indique --archivo f_… con el identificador de la grabación en PLAUD.",
+    );
+    exigir(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reunionDestino ?? ""),
+      "Indique --reunion con el identificador de la reunión de ACTA PRO.",
+    );
+  }
 
   const sesion = await sesionDeActaPro();
   const expectedUser = process.env.ACTA_PLAUD_ACCOUNT_ID;
@@ -363,6 +473,7 @@ async function main() {
 
   if (sincroniza) await sincronizar(sesion);
   if (importa) await importarPendientes(sesion);
+  if (resumen) await importarResumen(sesion, archivo, reunionDestino);
 
   console.log("\n  listo\n");
 }

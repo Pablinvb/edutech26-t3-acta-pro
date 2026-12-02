@@ -4,6 +4,11 @@ import type { AuditAction, AuditLog } from "@/lib/types";
 const ACTION_LABEL: Record<AuditAction, string> = {
   "minutes.reopened": "Acta reabierta para revisión",
   "minutes.created_from_source": "Acta redactada sin generador de IA",
+  "plaud.notes_imported": "Resumen y transcripción de PLAUD importados",
+  "plaud.summary_read": "Consulta del resumen de PLAUD",
+  "plaud.transcript_read": "Consulta de la transcripción de PLAUD",
+  "plaud.outline_read": "Consulta del esquema de PLAUD",
+  "plaud.speaker_assigned": "Correspondencia de voz confirmada",
   "minutes.rectification_created": "Rectificación del acta abierta",
   "minutes.rectification_participant_added": "Firmante añadido a la rectificación",
   "minutes.rectification_cancelled": "Rectificación desistida",

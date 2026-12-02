@@ -345,6 +345,14 @@ export type AuditAction =
   // Captura con dispositivo externo. Son acciones de personas, no eventos
   // del aparato: esos viven en `capture_events`, que es de solo anadir.
   | "plaud.cloud.imported"
+  // Contenido que PLAUD ya tenía hecho: su resumen y su transcripción
+  // diarizada. Las lecturas se auditan aparte porque el texto contiene datos
+  // de salud de menores.
+  | "plaud.notes_imported"
+  | "plaud.summary_read"
+  | "plaud.transcript_read"
+  | "plaud.outline_read"
+  | "plaud.speaker_assigned"
   | "capture.opened"
   | "capture.cancelled"
   | "capture.transcribed"
