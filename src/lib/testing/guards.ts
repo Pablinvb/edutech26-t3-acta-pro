@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api/error";
 import { getEnv } from "@/lib/env";
+import { isPreview } from "@/lib/preview-isolation.mjs";
 
 /**
  * Las guardas que impiden que un atajo de pruebas funcione en producción.
@@ -25,8 +26,8 @@ import { getEnv } from "@/lib/env";
  *
  * Un atajo se permite solo cuando la aplicación **no puede tocar datos
  * reales**: o la base de Supabase es de esta máquina, o se está en modo
- * demostración, que usa un repositorio en memoria. Las dos son comprobables en
- * el momento, no declaradas.
+ * demostración, que usa un repositorio en memoria. También se admite un Preview con proyecto separado y sin claves de IA,
+ * validado antes de resolver las integraciones.
  *
  * Esto es deliberadamente más fuerte que una bandera: si la variable de entorno
  * se colara en el despliegue —que es la forma realista de que esto falle—, la
@@ -55,7 +56,8 @@ export function baseDeDatosLocal(): boolean {
  * daño.
  */
 export function entornoSinDatosReales(): boolean {
-  return baseDeDatosLocal() || getEnv().DEMO_MODE;
+  const env = getEnv(); // También valida el host y las credenciales del Preview.
+  return baseDeDatosLocal() || env.DEMO_MODE || isPreview(process.env);
 }
 
 /**
@@ -70,7 +72,7 @@ export function exigirEntornoSinDatosReales(atajo: string): void {
   throw new ApiError(
     403,
     `El atajo de pruebas «${atajo}» no está disponible: la base de datos configurada no es local ` +
-      "y el modo demostración está desactivado. Si esto aparece en un despliegue, revise las " +
+      "y no hay una previsualización aislada ni un modo demostración activo. Revise las " +
       "variables de entorno del sitio.",
   );
 }

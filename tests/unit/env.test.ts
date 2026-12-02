@@ -1,3 +1,5 @@
+import { proveedorActivo } from "@/lib/anthropic/provider";
+import { ejecutorLocalHabilitado } from "@/lib/anthropic/jobs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -64,6 +66,8 @@ describe("missingRequiredVariables", () => {
     process.env.ACTA_MINUTES_PROVIDER = "simulado";
     process.env.DEMO_MODE = "false";
     expect(missingRequiredVariables()).toEqual([]);
+    expect(proveedorActivo()).toBe("simulado");
+    expect(ejecutorLocalHabilitado()).toBe(false);
     process.env.DEEPGRAM_API_KEY = "fixture-paid";
     expect(() => getEnv()).toThrow(/credenciales/);
     delete process.env.DEEPGRAM_API_KEY;
