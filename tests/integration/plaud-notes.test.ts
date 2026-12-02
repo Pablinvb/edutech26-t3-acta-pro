@@ -354,6 +354,28 @@ describe("contenido de PLAUD: fidelidad y confidencialidad", () => {
     expect(cuantas.data).toHaveLength(1);
   });
 
+  it("una reimportación parcial no borra las piezas que no trae", async () => {
+    // Lo encontró la prueba de extremo a extremo: el agente pide cada pieza por
+    // separado porque PLAUD puede tener unas y no otras, y una llamada sin el
+    // resumen anulaba el que ya estaba guardado. Un nulo dice «no traigo esto»,
+    // no «borra esto».
+    const { error } = await admin.rpc("guardar_contenido_plaud", {
+      p_notes: notesId, p_summary: null, p_transcript: transcripcion, p_outline: null,
+      p_segments: [], p_blocks: [],
+    });
+    expect(error).toBeNull();
+
+    const resumenSigue = await cliente.rpc("leer_resumen_plaud", { p_meeting: reunion });
+    expect(resumenSigue.error).toBeNull();
+    expect(resumenSigue.data).toBe(RESUMEN_FICTICIO);
+
+    // Y una lista vacía ya no vacía lo guardado.
+    const meta = await admin.from("plaud_recording_notes")
+      .select("segment_count,outline_count").eq("id", notesId).single();
+    expect(meta.data!.segment_count).toBe(INTERVENCIONES);
+    expect(meta.data!.outline_count).toBe(3);
+  });
+
   it("reimportar el contenido lo rehace entero, sin mezclar lo viejo con lo nuevo", async () => {
     const corta = transcripcionFicticia(7, 3);
     const inter = intervencionesDePlaud(corta);
@@ -363,7 +385,9 @@ describe("contenido de PLAUD: fidelidad y confidencialidad", () => {
         ordinal: n + 1, start_seconds: i.inicioSegundos, end_seconds: i.finSegundos,
         speaker_label: i.interlocutor, text: i.texto,
       })),
-      p_blocks: [],
+      // Un bloque, no una lista vacía: para encoger el esquema hay que
+      // mandar el nuevo, porque una lista vacía ya significa «no traigo esto».
+      p_blocks: [{ ordinal: 1, start_seconds: 0, end_seconds: 60, title: "Único bloque" }],
     });
     expect(error).toBeNull();
 
@@ -371,7 +395,7 @@ describe("contenido de PLAUD: fidelidad y confidencialidad", () => {
       .select("segment_count,speaker_count,outline_count").eq("id", notesId).single();
     expect(meta.data!.segment_count).toBe(7);
     expect(meta.data!.speaker_count).toBe(3);
-    expect(meta.data!.outline_count).toBe(0);
+    expect(meta.data!.outline_count).toBe(1);
 
     // Y se restituye el contenido completo para las pruebas siguientes.
     const todas = intervencionesDePlaud(transcripcion);

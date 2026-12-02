@@ -69,6 +69,14 @@ export interface Meeting {
   meeting_kind?: "family" | "institutional";
   venue?: string | null;
   agenda?: string | null;
+  /**
+   * Si el orden del día original se trasladó al expediente restringido.
+   *
+   * Cuando es cierto, `agenda` contiene la descripción general que circula y
+   * el texto completo solo se alcanza por la función autorizada, que audita
+   * cada consulta.
+   */
+  agenda_restricted?: boolean | null;
   student_id: string | null;
   title: string;
   reason: string | null;

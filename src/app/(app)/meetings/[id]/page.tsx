@@ -6,6 +6,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { MeetingHeader } from "@/components/meeting-header";
 import { AuditTrail } from "@/components/audit-trail";
 import { loadMeeting } from "@/app/(app)/meetings/[id]/meeting-context";
+import { RestrictAgendaButton } from "@/app/(app)/meetings/[id]/restrict-agenda-button";
 import { formatDateTime } from "@/lib/utils";
 import { MEETING_STEPS } from "@/components/meeting-steps";
 import { hasReached } from "@/lib/meeting-state";
@@ -66,11 +67,24 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
               </div>
             </dl>
 
-            <section>
+            <section className="space-y-3">
               <h3 className="text-sm font-semibold text-ink">{detail.student ? "Estudiante" : "Reunión institucional"}</h3>
               <p className="mt-1 text-sm text-ink-muted">
                 {detail.student ? [detail.student.full_name, detail.student.grade, detail.student.section, detail.student.external_id].filter(Boolean).join(" · ") : [detail.meeting.venue, detail.meeting.agenda].filter(Boolean).join(" · ")}
               </p>
+              {/*
+                El orden del día se imprime en el PDF que circula por la
+                institución. Si menciona a un estudiante y su diagnóstico, esto
+                permite trasladarlo al expediente restringido conservando el
+                original. No lo decide el sistema: lo decide quien convocó.
+              */}
+              {!detail.student && session.mode === "supabase" ? (
+                <RestrictAgendaButton
+                  meetingId={id}
+                  agendaActual={detail.meeting.agenda ?? ""}
+                  yaRestringida={detail.meeting.agenda_restricted ?? false}
+                />
+              ) : null}
             </section>
 
             <section>

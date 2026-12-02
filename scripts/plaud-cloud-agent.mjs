@@ -59,7 +59,7 @@ import { respuestaApi, subirArchivo } from "../src/lib/plaud/upload.mjs";
  *   node scripts/plaud-cloud-agent.mjs --importar     # trae lo que se haya pedido
  *
  *   # trae el resumen y la transcripción diarizada que PLAUD ya tiene hechos
- *   node scripts/plaud-cloud-agent.mjs --importar-resumen \n *     --archivo f_01a2… --reunion ec6beaf6-…
+ *   node scripts/plaud-cloud-agent.mjs --importar-resumen \n *     --archivo f_01a2… --reunion ec6beaf6-… --captura 4e501db5-…
  *
  * Ninguna credencial se imprime. El enlace temporal del audio de PLAUD tampoco.
  */
@@ -370,7 +370,7 @@ async function importarPendientes({ base, token }) {
  * El servidor es quien analiza el texto, no este agente: así una versión vieja
  * del agente no puede depositar una estructura que el servidor no entienda.
  */
-async function importarResumen({ base, token }, fileId, meetingId) {
+async function importarResumen({ base, token }, fileId, meetingId, captureId) {
   const limpiar = (texto) => texto.replace(/[[0-9;]*m/g, "");
 
   // Las piezas se piden por separado porque PLAUD puede tener unas y no otras:
@@ -413,6 +413,10 @@ async function importarResumen({ base, token }, fileId, meetingId) {
   const respuesta = await respuestaApi(base, token, "/api/plaud/notes", "POST", {
     meetingId,
     fileId,
+    // La captura ata el resumen al audio por su huella. Sin ella la
+    // procedencia quedaría a medias: el acta no podría demostrar de qué
+    // grabación salió.
+    captureSessionId: captureId ?? undefined,
     title: dato("name") ?? undefined,
     recordedAt: inicio ? new Date(inicio + (inicio.endsWith("Z") ? "" : "Z")).toISOString() : undefined,
     durationSeconds: segundos ?? undefined,
@@ -448,6 +452,7 @@ async function main() {
   };
   const archivo = valor("archivo");
   const reunionDestino = valor("reunion");
+  const captura = valor("captura");
   if (resumen) {
     exigir(
       /^f_[a-f0-9]{32}$/.test(archivo ?? ""),
@@ -456,6 +461,11 @@ async function main() {
     exigir(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reunionDestino ?? ""),
       "Indique --reunion con el identificador de la reunión de ACTA PRO.",
+    );
+    exigir(
+      captura === undefined ||
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(captura),
+      "--captura, si se indica, debe ser el identificador de una captura.",
     );
   }
 
@@ -473,7 +483,7 @@ async function main() {
 
   if (sincroniza) await sincronizar(sesion);
   if (importa) await importarPendientes(sesion);
-  if (resumen) await importarResumen(sesion, archivo, reunionDestino);
+  if (resumen) await importarResumen(sesion, archivo, reunionDestino, captura);
 
   console.log("\n  listo\n");
 }
