@@ -72,7 +72,12 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
 
   const institutional = detail.meeting.meeting_kind === "institutional";
   const handwritten = detail.institution.handwriting_authorized === true;
-  const signers: Signer[] = detail.participants
+  const rectification = Boolean(record.supersedes_minutes_id);
+  const roster = rectification ? await session.repository.listMinutesRoster(record.id) : [];
+  const signers: Signer[] = rectification ? roster.filter(person => person.required_signer).map(person => ({
+    id: person.id, name: person.display_name, role: person.participant_type,
+    roleLabel: [person.position_title, !person.source_participant_id && "Suscribe la rectificación"].filter(Boolean).join(" · ") || ROLE_LABEL[person.participant_type],
+  })) : detail.participants
     .filter((participant) => institutional ? participant.required_signer : participant.participant_type !== "student")
     .map((participant) => ({
       id: participant.id,
@@ -111,6 +116,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
     <div className="space-y-8">
       <MeetingHeader detail={detail} current="sign" />
 
+      {rectification && record.status === "draft" && <Alert tone="review" title="Rectificación en borrador"><ButtonLink href={`/meetings/${id}/minutes`}>Revisar rectificación</ButtonLink></Alert>}
       {signatures.length > 0 && (
         <ul aria-label="Verificación de las firmas">
           {signatures.map((signature) => (
@@ -118,7 +124,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
           ))}
         </ul>
       )}
-      {institutional && !handwritten ? <Alert tone="review" title="Autorización institucional pendiente">La institución debe autorizar las firmas manuscritas digitalizadas.</Alert> : !institutional && (!hasRepresentative || !verifiedRepresentative) ? (
+      {rectification && record.status === "draft" ? null : (institutional || rectification) && !handwritten && !sellada ? <Alert tone="review" title="Autorización institucional pendiente">La institución debe autorizar las firmas manuscritas digitalizadas.</Alert> : !institutional && !rectification && (!hasRepresentative || !verifiedRepresentative) ? (
         <Alert tone="danger" title="Falta vincular al representante para la firma">
           <p>La persona registrada como «Otro participante» no es reconocida como representante legal.
             No se ha borrado a nadie: ACTA PRO conserva su participación y sus intervenciones, pero
@@ -152,7 +158,8 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
         </Alert>}
         <SignPanel
           handwritten={handwritten}
-          institutional={institutional}
+          institutional={institutional || rectification}
+          key={record.id}
           verifyIdentity={session.mode === "supabase" && !handwritten}
           minutesId={record.id}
           signers={signers}

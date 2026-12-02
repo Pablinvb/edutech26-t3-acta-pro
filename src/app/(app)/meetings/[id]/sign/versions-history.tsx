@@ -168,7 +168,7 @@ export function VersionsHistory({
                       {definitivo.document_code} · SHA-256 {definitivo.sha256}
                     </p>
                     <ButtonLink
-                      href={`/api/documents/${acta.id}/pdf`}
+                      href={`/api/documents/download/${definitivo.id}`}
                       variant="secondary"
                       size="sm"
                       className="mt-1"

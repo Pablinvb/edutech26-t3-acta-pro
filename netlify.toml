@@ -28,7 +28,7 @@
   # Lo que no cabe aquí: las pruebas SQL, de concurrencia y de integración
   # necesitan Docker y una pila de Supabase, que el servidor de construcción de
   # Netlify no tiene. Ésas corren en GitHub Actions (.github/workflows/ci.yml).
-  command = "npm run verify:ci && npm run build"
+  command = "node scripts/verify-preview-isolation.mjs && npm run verify:ci && npm run build"
   publish = ".next"
 
 [functions]

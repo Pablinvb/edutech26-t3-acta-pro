@@ -8,6 +8,7 @@ export type MeetingStatus =
   | "recording"
   | "processing"
   | "draft"
+  | "rectifying"
   | "approved"
   | "signed"
   | "sent";

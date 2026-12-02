@@ -360,6 +360,12 @@ describe("rectificación de un acta firmada", () => {
     expect(error).not.toBeNull();
   });
 
+  it("no da por firmada la rectificación con las firmas de la v1", async () => {
+    const changed = await admin.from("meetings").update({status:"signed"}).eq("id",reunion);
+    expect(changed.error?.code).toBe("23514");
+    expect((await admin.from("meetings").select("status").eq("id",reunion).single()).data?.status).toBe("rectifying");
+  });
+
   it("firma la v2 con los cinco, distinguiendo quién estuvo en la sesión", async () => {
     await admin.from("minutes").update({ status: "approved", approved_at: new Date().toISOString() }).eq("id", actaV2);
 

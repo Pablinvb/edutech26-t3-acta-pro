@@ -180,9 +180,8 @@ export async function generateMinutesDocument(
   // 1. Reutilización. Si ya hay un documento para exactamente estos datos se
   //    devuelve ese en lugar de fabricar un duplicado, pero solo después de
   //    comprobar que el archivo sigue ahí y que sus bytes son los registrados.
-  const archived = approved && (await repository.listDocuments(detail.institution.id, { studentId: detail.student?.id }))
-    .find(entry => entry.document.minutes_id === record.id && entry.document.kind === "final");
-  const existing = (archived && archived.document) || await repository.findDocumentByFingerprint(record.id, fingerprint);
+  const archived = (await repository.listDocumentsForMinutes(record.id)).find(document => document.kind === "final");
+  const existing = archived ?? await repository.findDocumentByFingerprint(record.id, fingerprint);
   if (existing) {
     await assertStoredFileMatches(repository, existing);
     return { document: existing, contentSha256, reused: true };

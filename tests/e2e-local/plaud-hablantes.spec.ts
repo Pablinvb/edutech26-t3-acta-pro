@@ -156,7 +156,10 @@ test("los tres apartados de Hablantes con contenido de PLAUD, sin atribuciones i
   expect(resultado.intervenciones).toBe(INTERVENCIONES);
   expect(resultado.voces).toHaveLength(VOCES);
 
-  // Reimportar no duplica.
+  const evidenceColumns = "summary_sha256,outline_sha256,summary_section_count,outline_count";
+  const beforePartial = (await db.from("plaud_recording_notes").select(evidenceColumns).eq("id", resultado.notesId).single()).data!;
+
+  // Reimportar no duplica ni altera pruebas omitidas.
   const otra = await request.post("/api/plaud/notes", {
     headers,
     data: { meetingId: reunion, fileId: archivo, transcriptText: transcripcion },
@@ -164,6 +167,14 @@ test("los tres apartados de Hablantes con contenido de PLAUD, sin atribuciones i
   expect(otra.status()).toBe(201);
   const cuantas = await db.from("plaud_recording_notes").select("id").eq("meeting_id", reunion);
   expect(cuantas.data).toHaveLength(1);
+  const preserved = (await db.from("plaud_recording_notes").select(evidenceColumns)
+    .eq("id", resultado.notesId).single()).data!;
+  expect(preserved).toEqual(beforePartial);
+  expect(preserved.summary_sha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(preserved.summary_section_count).toBeGreaterThan(0);
+  expect(preserved.outline_sha256).toBeTruthy();
+  expect(preserved.outline_count).toBe(2);
+
 
   // --- Navegador ---
   await page.goto("/login");
@@ -223,6 +234,7 @@ test("los tres apartados de Hablantes con contenido de PLAUD, sin atribuciones i
   const mapa = await db
     .from("plaud_speaker_map")
     .select("speaker_label,participant_id")
+    .eq("notes_id", resultado.notesId)
     .order("speaker_label");
   expect(mapa.data).toHaveLength(2);
   expect(mapa.data!.find((m) => m.speaker_label === "Interlocutor 1")!.participant_id).toBe(rectora.id);
@@ -271,6 +283,8 @@ test("los tres apartados de Hablantes con contenido de PLAUD, sin atribuciones i
     .single();
   expect(procedencia.data!.source_kind).toBe("resumen_plaud");
   expect(procedencia.data!.authored_by).toBe(d.docenteId);
+  const confidential = await auth.from("minutes_provenance").select("source_text").eq("minutes_id", acta.data!.id);
+  expect(confidential.error?.code).toBe("42501");
   expect(procedencia.data!.source_text_sha256).toBe(
     createHash("sha256").update(procedencia.data!.source_text as string).digest("hex"),
   );
@@ -312,6 +326,66 @@ test("los tres apartados de Hablantes con contenido de PLAUD, sin atribuciones i
   expect(acciones).toContain("plaud.notes_imported");
   expect(acciones).toContain("plaud.speaker_assigned");
   expect(acciones).toContain("minutes.created_from_source");
+
+  async function signVersion(names: string[]) {
+    const pads = page.getByRole("img", { name: /Área de firma/ });
+    await expect(pads).toHaveCount(names.length);
+    const submit = page.getByRole("button", { name: "Firmar y generar PDF" });
+    await expect(submit).toBeDisabled();
+    for (const name of names) {
+      const pad = page.getByRole("img", { name: new RegExp(name) });
+      await pad.scrollIntoViewIfNeeded();
+      const box = (await pad.boundingBox())!;
+      await page.mouse.move(box.x + 25, box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 110, box.y + 30, { steps: 8 });
+      await page.mouse.move(box.x + 155, box.y + 66, { steps: 8 });
+      await page.mouse.up();
+    }
+    for (const checkbox of await page.getByRole("checkbox").all()) await checkbox.check();
+    await submit.click();
+    await expect(page.getByRole("heading", { name: "Documento generado" })).toBeVisible();
+  }
+
+  expect((await db.from("institutions").update({ handwriting_authorized: true }).eq("id", d.institucion)).error).toBeNull();
+  await page.reload();
+  const summary = page.getByLabel("Resumen", { exact: true });
+  await summary.fill("Revisión humana del plan lector.");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect.poll(async () => (await db.from("minutes").select("edited_content_json").eq("id", acta.data!.id).single()).data?.edited_content_json?.summary)
+    .toBe("Revisión humana del plan lector.");
+  const approve = () => page.getByRole("button", { name: /Aprobar acta y continuar a firmas/ }).click();
+  await approve();
+  await signVersion(["Rectora E2E", "Vicerrectora E2E"]);
+  await page.reload();
+  const original = (await db.from("documents").select("id,sha256").eq("minutes_id", acta.data!.id).eq("kind","final").single()).data!;
+  await page.getByRole("button", { name: "Rectificar acta" }).click();
+  await page.getByLabel("Motivo de la rectificación").fill("Incorporación de una firmante adicional.");
+  await page.getByRole("button", { name: "Añadir participante" }).click();
+  await page.getByLabel("Nombre", { exact: true }).fill("Secretaria de prueba");
+  await page.getByLabel("Cargo", { exact: true }).fill("Secretaria");
+  await page.getByLabel("Firma obligatoria de la versión rectificatoria").check();
+  await page.getByRole("button", { name: "Abrir la versión 2" }).click();
+  await expect(page.getByRole("heading", { name: "Historial de versiones" })).toBeVisible();
+  const v2 = (await db.from("minutes").select("id,supersedes_minutes_id").eq("meeting_id",reunion).eq("version",2).single()).data!;
+  expect(v2.supersedes_minutes_id).toBe(acta.data!.id);
+  expect((await db.from("handwritten_signatures").select("id").eq("minutes_id",v2.id)).data).toEqual([]);
+  await page.goto("/meetings/" + reunion + "/minutes");
+  await approve();
+  await signVersion(["Rectora E2E", "Vicerrectora E2E", "Secretaria de prueba"]);
+  await page.reload();
+  const v2pdf = (await db.from("documents").select("id,sha256").eq("minutes_id",v2.id).eq("kind","final").single()).data!;
+  expect(v2pdf.sha256).not.toBe(original.sha256);
+  const archivedLink = page.getByRole("link",{name:"Descargar la versión 1"});
+  await expect(archivedLink).toHaveAttribute("href", "/api/documents/download/" + original.id);
+  for (const [version, pdf] of [[1, original],[2, v2pdf]] as const) {
+    const download = page.getByRole("link",{name:"Descargar la versión "+version});
+    const saved = page.waitForEvent("download");
+    await download.click();
+    const file = await saved;
+    const bytes = await (await import("node:fs/promises")).readFile((await file.path())!);
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(pdf.sha256);
+  }
 
   // Limpieza de lo que esta prueba creó.
   void baseURL;

@@ -50,7 +50,7 @@ export default async function MinutesPage({ params }: { params: Promise<{ id: st
     color: speakerColor(segment.speaker_label, speakerOrder),
   }));
 
-  const editable = record.status === "draft" && detail.meeting.status === "draft";
+  const editable = record.status === "draft" && ["draft", "rectifying"].includes(detail.meeting.status);
 
   return (
     <div className="space-y-8">
@@ -69,7 +69,7 @@ export default async function MinutesPage({ params }: { params: Promise<{ id: st
           {detail.meeting.status === "approved" && record.status === "approved" ? (
             <ReopenMinutesButton minutesId={record.id} />
           ) : null}
-          {detail.meeting.status === "approved" || detail.meeting.status === "signed" || detail.meeting.status === "sent" ? (
+          {detail.meeting.status === "approved" || (detail.meeting.status === "rectifying" && record.status === "approved") || detail.meeting.status === "signed" || detail.meeting.status === "sent" ? (
             <ButtonLink href={`/meetings/${id}/sign`} size="sm" className="mt-3">Continuar a firmas y PDF</ButtonLink>
           ) : null}
         </Alert>

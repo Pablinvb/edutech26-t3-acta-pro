@@ -27,8 +27,9 @@ const TRANSITIONS: Record<MeetingStatus, MeetingStatus[]> = {
   draft: ["processing", "approved"],
   // Se puede reabrir la edición mientras no existan firmas.
   approved: ["signed", "draft"],
-  signed: ["sent"],
+  signed: ["sent", "rectifying"],
   sent: [],
+  rectifying: ["signed"],
 };
 
 export function canTransition(from: MeetingStatus, to: MeetingStatus): boolean {
@@ -51,7 +52,7 @@ export function assertTransition(from: MeetingStatus, to: MeetingStatus): void {
 }
 
 export function statusIndex(status: MeetingStatus) {
-  return MEETING_FLOW.indexOf(status);
+  return MEETING_FLOW.indexOf(status === "rectifying" ? "approved" : status);
 }
 
 /** ¿La reunión alcanzó al menos este estado? Útil para habilitar navegación. */
@@ -66,6 +67,7 @@ export const STATUS_LABEL: Record<MeetingStatus, string> = {
   processing: "Procesando",
   draft: "Borrador",
   approved: "Aprobada",
+  rectifying: "En rectificación",
   signed: "Firmada",
   sent: "Enviada",
 };
@@ -77,6 +79,7 @@ export const STATUS_TONE: Record<MeetingStatus, "neutral" | "info" | "review" | 
   processing: "review",
   draft: "review",
   approved: "info",
+  rectifying: "review",
   signed: "verified",
   sent: "verified",
 };

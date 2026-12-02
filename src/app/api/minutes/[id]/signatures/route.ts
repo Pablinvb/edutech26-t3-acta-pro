@@ -62,6 +62,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
     if (method === "handwritten") {
       if (session.mode !== "supabase" || !session.institution.handwriting_authorized) throw new ApiError(403, "Modalidad no autorizada.");
+      if (record.supersedes_minutes_id) {
+        await session.repository.signRectification(id, signatures.map(signature => ({
+          roster_id: signature.participant_id, signer_name: signature.signer_name,
+          accepted: signature.accepted, signature_path: signature.signature_data_url,
+        })), ACCEPTANCE_TEXT_VERSION);
+        return NextResponse.json({ ok: true });
+      }
       const db = await createSupabaseServerClient();
       const { error } = await db.rpc("sign_handwritten", { p_minutes: id, p_version: ACCEPTANCE_TEXT_VERSION,
         p_signatures: signatures.map(s => ({participant_id: s.participant_id, signer_name: s.signer_name, accepted: s.accepted, signature_path: s.signature_data_url})) });

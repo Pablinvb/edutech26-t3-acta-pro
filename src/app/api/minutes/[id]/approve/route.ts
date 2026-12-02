@@ -21,13 +21,15 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       throw new ApiError(409, "Existe una versión más reciente del acta. Actualice la página.");
     }
 
-    assertTransition(meeting.status, "approved");
+    const rectifying = meeting.status === "rectifying" && Boolean(record.supersedes_minutes_id);
+    if (rectifying && meeting.teacher_id !== session.profile.id) throw new ApiError(403, "Solo la persona responsable puede aprobar esta rectificación.");
+    if (!rectifying) assertTransition(meeting.status, "approved");
 
     await session.repository.updateMinutes(id, {
       status: "approved",
       approved_at: new Date().toISOString(),
     });
-    await session.repository.updateMeeting(record.meeting_id, { status: "approved" });
+    if (!rectifying) await session.repository.updateMeeting(record.meeting_id, { status: "approved" });
 
     // Los acuerdos y compromisos aprobados pasan al tablero de seguimiento.
     const tracked = await session.repository.syncCommitmentsFromMinutes(id);

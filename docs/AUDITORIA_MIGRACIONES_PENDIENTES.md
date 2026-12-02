@@ -43,7 +43,7 @@ documentos y 84 registros de auditoría:
 | Tabla | Dónde vive | Quién lee | Quién escribe |
 |---|---|---|---|
 | `minutes_roster` | `public` | la institución, por RLS | solo `service_role` |
-| `minutes_provenance` | `public` | la institución, por RLS | solo `service_role`, sin `DELETE` |
+| `minutes_provenance` | `public` | metadatos autorizados por RLS, texto literal restringido al rol de servicio | solo `service_role` |
 | `plaud_recording_notes` | `public` | la institución, por RLS | solo `service_role` |
 | `plaud_recording_content` | **`acta_private`** | nadie por la API | solo `service_role` |
 | `plaud_transcript_segments` | **`acta_private`** | nadie por la API | solo `service_role` |
@@ -56,9 +56,7 @@ alcanza, tampoco con `select *`. Su contenido solo sale por funciones
 `SECURITY DEFINER` con `search_path = ''` que comprueban que quien pregunta es
 **el docente responsable de la reunión**, no cualquier perfil del centro.
 
-Por qué esa distinción: la transcripción literal de la reunión real contiene el
-nombre completo de un menor junto a su diagnóstico de leucemia, y otros casos
-familiares. En `transcript_segments` lo habría podido leer toda la institución.
+El contenido literal puede incluir datos confidenciales de menores.
 
 Cada lectura de contenido confidencial se audita —`plaud.summary_read`,
 `plaud.transcript_read`, `plaud.outline_read`, `meeting.agenda_restricted_read`—
@@ -137,40 +135,25 @@ institución**, que es justo lo que se quería evitar.
 Y la reversión deja la protección del acta **más débil** que la que retira,
 porque vuelve a depender del estado de la reunión.
 
-## 7. Condiciones para desplegar en producción
+## 7. Hallazgos y correcciones posteriores
 
-Todas son necesarias:
+| Migración revisada | Resultado |
+| --- | --- |
+| `20261130160000` | Versiona actas y separa las firmas por lista. Su función de finalización podía aceptar una lista sin firmas. |
+| `20261130161000` | Añade las transiciones de rectificación. Omitió la condición de firmas al pasar a `signed`. |
+| `20261201030000` | Conserva procedencia y restringe la agenda original. La procedencia permitía leer el texto literal mediante el permiso de tabla. |
+| `20261202040000` | Separa contenido PLAUD privado, audita el acceso y exige atribución explícita de cada voz. |
+| `20261202041000` | Introduce la escritura de contenido restringido al rol de servicio. |
+| `20261202050000` | Conserva el cuerpo privado en reimportaciones parciales. Los metadatos aún podían perder huellas o quedar guardados sin el cuerpo si fallaba la segunda operación. |
 
-1. **Respaldo hecho y verificado** (punto 5).
-2. **Autorización explícita** de las seis migraciones, nombrándolas.
-3. Aplicarlas **en orden**, de una sola vez: la 1 sin la 2 deja la rectificación
-   inoperante.
-4. Después de aplicarlas, comprobar el esquema en remoto antes de desplegar el
-   código.
-5. Decidir qué hacer con `institutions.handwriting_authorized`, que nace en
-   `false`: sin activarlo, la firma manuscrita se niega con «Firma presencial no
-   autorizada».
-6. Si se quiere un entorno de prueba aislado, **hace falta crearlo antes**: hoy
-   no existe (ver abajo).
+Aplica las tres correcciones a continuación de las seis y comprueba los permisos tras migrar.
 
-## 8. El entorno de previsualización no está aislado
+1. `20261202060000` reserva el texto literal de procedencia y registra el borrador, la evidencia y la auditoría en una transacción.
+2. `20261202061000` valida que la versión vigente tenga todas las firmas obligatorias antes de alcanzar `signed`.
+3. `20261202062000` guarda metadatos, texto, bloques y auditoría de PLAUD en una transacción. Una importación parcial conserva las piezas omitidas y sus huellas.
 
-Comprobado: las 25 variables del sitio de Netlify están en contexto `all`. Un
-Deploy Preview usa **el mismo Supabase, la misma clave de Deepgram y la misma de
-Anthropic que producción**.
+El guion de reversión existente se redactó para las seis primeras. Para un esquema que incluya las tres correcciones, prepara y prueba un plan nuevo antes de cualquier recuperación. La restauración debe conservar las firmas, los PDFs y su historial.
 
-Consecuencias:
+## 8. Previsualización y publicación
 
-- Una previsualización sirve para revisar la **interfaz**, no para probar el
-  flujo: cualquier acción escribiría en producción y gastaría crédito real.
-- Como las migraciones no están en producción, los paneles de PLAUD y la
-  rectificación **no aparecerán** en la previsualización: el código tolera las
-  tablas ausentes y devuelve listas vacías.
-
-Para tener una previsualización de verdad aislada haría falta un segundo
-proyecto de Supabase y variables en contexto `deploy-preview`. Eso es una
-decisión de coste y de alcance, no algo que se pueda improvisar.
-
-Mientras no exista, **la validación de los flujos se queda en local**, donde ya
-está hecha: 271 pruebas unitarias, 167 de integración y el recorrido de extremo
-a extremo en navegador.
+Ver [previsualización aislada](NETLIFY_PREVIEW_AISLADO.md). Antes del despliegue final, comprueba el historial remoto, restaura un respaldo en una pila independiente, valida allí las nueve migraciones en orden y solicita autorización específica. La protección de firma exige revisar el valor real de `handwriting_authorized` y preservar la política de cada institución.

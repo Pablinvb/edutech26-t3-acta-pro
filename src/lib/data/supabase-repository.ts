@@ -565,6 +565,24 @@ export class SupabaseRepository implements Repository {
    * `protect_provenance` impide reescribirla cuando el acta queda sellada,
    * salvo la anotación de revisión humana, que es un hecho posterior legítimo.
    */
+  async createMinutesFromSource(input: {
+    meetingId: string; actorId: string; sourceKind: "resumen_plaud" | "redaccion_humana";
+    content: Minutes; captureSessionId?: string; plaudFileId?: string; sourceText?: string;
+  }) {
+    const { data, error } = await this.admin.rpc("create_minutes_from_source", {
+      p_meeting: input.meetingId,
+      p_actor: input.actorId,
+      p_kind: input.sourceKind,
+      p_content: minutesToRow(input.content),
+      p_capture: input.captureSessionId ?? null,
+      p_file: input.plaudFileId ?? null,
+      p_text: input.sourceText ?? null,
+      p_hash: input.sourceText ? sha256Hex(input.sourceText) : null,
+    });
+    if (error) throw new RepositoryRuleError(error.message, error.code);
+    return { id: data.minutes_id as string, reused: Boolean(data.reused) };
+  }
+
   async createMinutesProvenance(input: {
     minutes_id: string;
     source_kind: MinutesSourceKind;
@@ -597,12 +615,12 @@ export class SupabaseRepository implements Repository {
   async getMinutesProvenance(minutesId: string): Promise<MinutesProvenance | null> {
     const { data, error } = await this.db
       .from("minutes_provenance")
-      .select("*")
+      .select("minutes_id,source_kind,source_capture_session_id,source_plaud_file_id,source_audio_sha256,source_text_sha256,authored_by,authored_at,reviewed_by,reviewed_at,created_at")
       .eq("minutes_id", minutesId)
       .maybeSingle();
     if (error?.code === "PGRST205" || error?.code === "42P01") return null;
     if (error) throw new Error("No se pudo leer la procedencia del acta.");
-    return (data as MinutesProvenance) ?? null;
+    return data ? { ...data, source_text: null } as MinutesProvenance : null;
   }
 
   async addSignature(input: NewSignatureInput) {

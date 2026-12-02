@@ -32,6 +32,13 @@ describe("máquina de estados de la reunión", () => {
     expect(canTransition("draft", "processing")).toBe(true);
   });
 
+  it("preserva los límites de la rectificación", () => {
+    expect(canTransition("signed", "rectifying")).toBe(true);
+    expect(canTransition("rectifying", "signed")).toBe(true);
+    expect(canTransition("rectifying", "draft")).toBe(false);
+    expect(hasReached("rectifying", "approved")).toBe(true);
+  });
+
   it("permite abortar una grabación sin audio", () => {
     expect(canTransition("recording", "ready")).toBe(true);
     expect(canTransition("processing", "ready")).toBe(true);

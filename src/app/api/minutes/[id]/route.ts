@@ -30,7 +30,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       throw new ApiError(409, "El acta ya está firmada y no admite ediciones.");
     }
 
-    if (record.status !== "draft" || meeting.status !== "draft") {
+    if (record.status !== "draft" || !["draft", "rectifying"].includes(meeting.status)) {
       throw new ApiError(409, "Solo se pueden guardar sugerencias cuando el acta y la reunión están en borrador.");
     }
 

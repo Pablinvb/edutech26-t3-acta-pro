@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { ApiError, checkRateLimit, readJson, toErrorResponse } from "@/lib/api/http";
-import { obtenerSesion } from "@/lib/capture/repository";
-import { assertTransition } from "@/lib/meeting-state";
+import { RepositoryRuleError, SupabaseRepository } from "@/lib/data/supabase-repository";
 import { MinutesSchema } from "@/lib/schemas/minutes";
 import { requireApiSession, requireMeetingAccess } from "@/lib/session";
 
@@ -55,11 +54,12 @@ const cuerpo = z.object({
 export async function POST(request: Request) {
   try {
     const session = await requireApiSession(request);
-    if (session.mode !== "supabase") {
+    if (session.mode !== "supabase" || !(session.repository instanceof SupabaseRepository)) {
       throw new ApiError(403, "Se requiere una sesión docente con base de datos real.");
     }
     const datos = await readJson(request, cuerpo);
     const meeting = await requireMeetingAccess(session, datos.meetingId);
+    if (meeting.teacher_id !== session.profile.id) throw new ApiError(403,"Solo la persona responsable puede crear el acta.");
     await checkRateLimit(session, "minutes-from-source", 20);
 
     if (datos.sourceKind === "resumen_plaud" && !datos.sourceText) {
@@ -78,93 +78,16 @@ export async function POST(request: Request) {
       );
     }
 
-    // **Protección contra duplicados.** Si ya hay un borrador abierto se
-    // devuelve ese: un doble clic no debe dejar dos versiones compitiendo, y
-    // crear una segunda sin avisar haría que la primera se perdiera de vista.
-    const existente = await session.repository.getLatestMinutes(datos.meetingId);
-    if (existente && existente.status === "draft") {
-      return NextResponse.json(
-        {
-          minutes: existente,
-          reused: true,
-          aviso:
-            "Esta reunión ya tiene un acta en borrador. Edítela en lugar de crear otra versión; " +
-            "si quiere partir de cero, reábrala o rectifíquela según corresponda.",
-        },
-        { status: 200, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-    if (existente && existente.status === "approved") {
-      throw new ApiError(
-        409,
-        "Esta reunión ya tiene un acta aprobada. Use la rectificación para emitir una versión nueva.",
-      );
-    }
-
-    // La evidencia: el audio al que el acta queda atada. Se comprueba que la
-    // captura sea de esta reunión, porque una procedencia que apunta al audio
-    // de otra reunión es peor que ninguna.
-    let audioSha256: string | null = null;
-    if (datos.captureSessionId) {
-      const captura = await obtenerSesion(datos.captureSessionId);
-      if (
-        !captura ||
-        captura.institution_id !== session.institution.id ||
-        captura.meeting_id !== datos.meetingId
-      ) {
-        throw new ApiError(404, "La captura indicada no existe o no es de esta reunión.");
-      }
-      audioSha256 = captura.audio_sha256 ?? null;
-    }
-
-    const record = await session.repository.createMinutes({
-      meeting_id: datos.meetingId,
-      content: datos.content,
-      generator: datos.sourceKind,
-      // No hay modelo: no intervino ninguno, y dejarlo a `null` es la forma de
-      // decirlo sin inventar un nombre.
-      model: null,
+    const result = await session.repository.createMinutesFromSource({ ...datos, actorId: session.profile.id });
+    const minutes = await session.repository.getMinutes(result.id);
+    if (!minutes) throw new ApiError(503, "No se pudo leer el borrador guardado.");
+    return NextResponse.json({ minutes, reused: result.reused }, {
+      status: result.reused ? 200 : 201, headers: { "Cache-Control": "no-store" },
     });
-
-    await session.repository.createMinutesProvenance({
-      minutes_id: record.id,
-      source_kind: datos.sourceKind,
-      source_capture_session_id: datos.captureSessionId ?? null,
-      source_plaud_file_id: datos.plaudFileId ?? null,
-      source_audio_sha256: audioSha256,
-      source_text: datos.sourceText ?? null,
-      authored_by: session.profile.id,
-    });
-
-    if (meeting.status === "processing") {
-      assertTransition(meeting.status, "draft");
-      await session.repository.updateMeeting(datos.meetingId, { status: "draft" });
-    }
-
-    await session.repository.appendAudit({
-      institution_id: session.institution.id,
-      actor_id: session.profile.id,
-      meeting_id: datos.meetingId,
-      action: "minutes.created_from_source",
-      metadata_json: {
-        minutes_id: record.id,
-        version: record.version,
-        source_kind: datos.sourceKind,
-        capture_session_id: datos.captureSessionId ?? null,
-        plaud_file_id: datos.plaudFileId ?? null,
-        audio_sha256: audioSha256,
-        source_text_chars: datos.sourceText?.length ?? 0,
-        // Se anota explícitamente que no hubo llamada pagada: es la diferencia
-        // con el camino de IA y conviene que la auditoría lo diga.
-        ia_consumida: false,
-      },
-    });
-
-    return NextResponse.json(
-      { minutes: record, reused: false },
-      { status: 201, headers: { "Cache-Control": "no-store" } },
-    );
   } catch (error) {
+    if (error instanceof RepositoryRuleError && error.code === "23514") {
+      return toErrorResponse(new ApiError(409, "Revise el estado del acta y su captura de origen."));
+    }
     return toErrorResponse(error);
   }
 }

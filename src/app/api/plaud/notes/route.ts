@@ -154,20 +154,8 @@ export async function POST(request: Request) {
       imported_at: new Date().toISOString(),
     };
 
-    // Idempotente: la clave única es (reunión, archivo), de modo que reimportar
-    // actualiza los recuentos y las huellas en lugar de abrir una segunda fila.
-    const guardada = await db
-      .from("plaud_recording_notes")
-      .upsert(fila, { onConflict: "meeting_id,plaud_file_id" })
-      .select("id")
-      .single();
-    if (guardada.error || !guardada.data) {
-      throw new ApiError(503, "No se pudo registrar la importación de PLAUD.");
-    }
-    const notesId = guardada.data.id as string;
-
-    const contenido = await db.rpc("guardar_contenido_plaud", {
-      p_notes: notesId,
+    const contenido = await db.rpc("commit_plaud_import", {
+      p_meta: fila,
       p_summary: textoResumen ?? null,
       p_transcript: datos.transcriptText ?? null,
       p_outline: datos.outlineText ?? null,
@@ -185,31 +173,11 @@ export async function POST(request: Request) {
         title: b.titulo,
       })),
     });
-    if (contenido.error) {
-      throw new ApiError(503, "No se pudo guardar el contenido de PLAUD: " + contenido.error.message);
+    if (contenido.error?.code === "23514") {
+      throw new ApiError(409, "La importación entra en conflicto con el contenido y las atribuciones registradas.");
     }
-
-    await session.repository.appendAudit({
-      institution_id: session.institution.id,
-      actor_id: session.profile.id,
-      meeting_id: datos.meetingId,
-      action: "plaud.notes_imported",
-      metadata_json: {
-        notes_id: notesId,
-        plaud_file_id: datos.fileId,
-        capture_session_id: datos.captureSessionId ?? null,
-        audio_sha256: audioSha256,
-        intervenciones: intervenciones.length,
-        voces: voces.length,
-        bloques: bloques.length,
-        secciones: resumen?.secciones.length ?? 0,
-        tareas: resumen?.tareas.length ?? 0,
-        summary_sha256: fila.summary_sha256,
-        transcript_sha256: fila.transcript_sha256,
-        // El contenido no se registra en la auditoría: contiene datos de salud.
-        contenido_registrado: false,
-      },
-    });
+    if (contenido.error || !contenido.data) throw new ApiError(503, "No se pudo guardar la importación de PLAUD.");
+    const notesId = contenido.data as string;
 
     return NextResponse.json(
       {
