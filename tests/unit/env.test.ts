@@ -1,3 +1,4 @@
+import { credencialAusente, SIN_CREDENCIAL, validatePreview } from "@/lib/preview-isolation.mjs";
 import { proveedorActivo } from "@/lib/anthropic/provider";
 import { ejecutorLocalHabilitado } from "@/lib/anthropic/jobs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -129,5 +130,69 @@ describe("valores por defecto", () => {
     resetEnvCache();
 
     expect(getEnv().ANTHROPIC_TIMEOUT_MS).toBe(120_000);
+  });
+});
+
+describe("centinela de credenciales del Deploy Preview", () => {
+  /*
+    Lo que estas pruebas protegen, y por qué existe el centinela.
+
+    En un sitio de Netlify con un solo conjunto de variables, **quitar una
+    clave del contexto `deploy-preview` no basta**: Netlify sigue entregando
+    el valor de producción en ejecución para lo que el contexto no define. Se
+    comprobó con la previsualización publicada, que recibía
+    `ANTHROPIC_API_KEY` de producción sin tener valor propio. Y Netlify ignora
+    una cadena vacía, así que tampoco se puede anular así.
+
+    De ahí el centinela: la clave se declara ausente con un valor explícito.
+  */
+  const BASE = {
+    CONTEXT: "deploy-preview",
+    ACTA_PREVIEW_SUPABASE_REF: "abcdefghijklmnopqrst",
+    NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "publicable",
+    SUPABASE_SERVICE_ROLE_KEY: "servicio",
+    ACTA_MINUTES_PROVIDER: "simulado",
+    DEMO_MODE: "false",
+    ACTA_PLAUD_CATALOGUE: "false",
+  };
+
+  it("acepta una clave declarada ausente con el centinela", () => {
+    expect(() =>
+      validatePreview({ ...BASE, ANTHROPIC_API_KEY: SIN_CREDENCIAL, DEEPGRAM_API_KEY: SIN_CREDENCIAL }),
+    ).not.toThrow();
+  });
+
+  it("rechaza una credencial real y la nombra", () => {
+    // Nombrarla importa: en un entorno que no se puede inspeccionar desde
+    // fuera, un aviso genérico obliga a adivinar sobre una lista de seis.
+    expect(() => validatePreview({ ...BASE, ANTHROPIC_API_KEY: "sk-real-de-produccion" }))
+      .toThrowError(/ANTHROPIC_API_KEY/);
+  });
+
+  it("nombra todas las que sobran, no solo la primera", () => {
+    try {
+      validatePreview({ ...BASE, ANTHROPIC_API_KEY: "sk-a", DEEPGRAM_API_KEY: "dg-b" });
+      throw new Error("debería haber lanzado");
+    } catch (fallo) {
+      const mensaje = (fallo as Error).message;
+      expect(mensaje).toContain("ANTHROPIC_API_KEY");
+      expect(mensaje).toContain("DEEPGRAM_API_KEY");
+    }
+  });
+
+  it("el centinela no cuenta como credencial configurada", () => {
+    // Si contara, la pantalla ofrecería transcripción o correo que fallarían
+    // con un error de autenticación, y eso se confunde con un defecto del
+    // producto.
+    expect(credencialAusente(SIN_CREDENCIAL)).toBe(true);
+    expect(credencialAusente("")).toBe(true);
+    expect(credencialAusente("   ")).toBe(true);
+    expect(credencialAusente(undefined)).toBe(true);
+    expect(credencialAusente("sk-de-verdad")).toBe(false);
+  });
+
+  it("no interviene fuera de una previsualización", () => {
+    expect(() => validatePreview({ CONTEXT: "production", ANTHROPIC_API_KEY: "sk-real" })).not.toThrow();
   });
 });

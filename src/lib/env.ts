@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isPreview, validatePreview } from "./preview-isolation.mjs";
+import { credencialAusente, isPreview, validatePreview } from "./preview-isolation.mjs";
 
 /**
  * Lectura y validación de variables de entorno del servidor.
@@ -162,15 +162,15 @@ export function isSupabaseConfigured(env = getEnv()) {
 }
 
 export function isDeepgramConfigured(env = getEnv()) {
-  return Boolean(env.DEEPGRAM_API_KEY);
+  return !credencialAusente(env.DEEPGRAM_API_KEY);
 }
 
 export function isAnthropicConfigured(env = getEnv()) {
-  return Boolean(env.ANTHROPIC_API_KEY);
+  return !credencialAusente(env.ANTHROPIC_API_KEY);
 }
 
 export function isResendConfigured(env = getEnv()) {
-  return Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
+  return !credencialAusente(env.RESEND_API_KEY) && Boolean(env.EMAIL_FROM);
 }
 
 export function isGoogleConfigured(env = getEnv()) {
