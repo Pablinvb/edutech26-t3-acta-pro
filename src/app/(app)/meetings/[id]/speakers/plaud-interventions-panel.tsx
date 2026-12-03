@@ -218,11 +218,26 @@ export function PlaudInterventionsPanel({
           dijo.
         */}
         {voces.length !== participantes.length ? (
-          <Alert tone="review" title="Hay más voces que personas registradas">
+          <Alert
+            tone="review"
+            title={
+              voces.length > participantes.length
+                ? "Hay más voces que personas registradas"
+                : "Hay menos voces que personas registradas"
+            }
+          >
             <p>
               El dispositivo distinguió <strong>{voces.length} voces</strong> y en la reunión constan{" "}
-              <strong>{participantes.length} participantes</strong>. Puede que interviniera alguien
-              no convocado, o que el aparato separara en dos la voz de una misma persona.{" "}
+              <strong>{participantes.length} participantes</strong>.{" "}
+              {/*
+                El desajuste se explica según su dirección. Decir «más voces»
+                cuando hay menos afirma lo contrario de lo que se ve en
+                pantalla, y eso desorienta justo en el paso donde hay que
+                decidir con cuidado.
+              */}
+              {voces.length > participantes.length
+                ? "Puede que interviniera alguien no convocado, o que el aparato separara en dos la voz de una misma persona."
+                : "Puede que alguien no interviniera, o que el aparato juntara en una sola voz a dos personas con timbre parecido."}{" "}
               <strong>No se reparten solas</strong>: compruebe escuchando y deje sin identificar lo
               que no pueda confirmar.
             </p>
