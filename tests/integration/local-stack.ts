@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -258,6 +259,24 @@ COMMIT;
 
 export const DOCUMENTS_BUCKET = "acta-documents";
 
+/**
+ * El `project_id` de `supabase/config.jsonc`, que es lo que el CLI usa para
+ * nombrar sus contenedores.
+ *
+ * Se lee del archivo en lugar de preguntarle al CLI: esto corre en cada
+ * prueba y arrancar el CLI por cada lectura costaría más que el resto del
+ * montaje.
+ */
+function proyectoActivo(): string {
+  const ruta = fileURLToPath(new URL("../../supabase/config.jsonc", import.meta.url));
+  const crudo = readFileSync(ruta, "utf8");
+  // `config.jsonc` admite comentarios: se recorta a la clave que interesa en
+  // lugar de intentar interpretar todo el archivo.
+  const encaje = /"project_id"\s*:\s*"([^"]+)"/.exec(crudo);
+  if (!encaje) throw new Error("No se pudo leer project_id de supabase/config.jsonc.");
+  return encaje[1];
+}
+
 function localContainer() {
   const named = process.env.ACTA_DB_CONTAINER;
   if (named) {
@@ -267,12 +286,33 @@ function localContainer() {
     return named;
   }
 
-  const container = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
+  /*
+    El contenedor se deriva del **proyecto activo**, no del primero que
+    Docker liste.
+
+    Tomar el primero era un fallo con consecuencias: en este equipo conviven
+    cuatro pilas y Docker no garantiza ningún orden. El síntoma visible fue
+    que `sqlScalar` escribía en una base mientras la API de datos leía de
+    otra, y cinco pruebas de integración fallaban sin motivo aparente.
+
+    El riesgo, que es lo que de verdad importa: `acta-piloto-880` guarda el
+    piloto real del dispositivo. Si Docker lo hubiera listado primero, este
+    ayudante habría escrito ahí.
+  */
+  const esperado = "supabase_db_" + proyectoActivo();
+  const activos = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
     .split(/\r?\n/)
     .map((n) => n.trim())
-    .find((n) => n.startsWith("supabase_db_"));
-  if (!container) throw new Error("No se encontró el contenedor local de Postgres.");
-  return container;
+    .filter(Boolean);
+
+  if (!activos.includes(esperado)) {
+    throw new Error(
+      `El contenedor ${esperado} del proyecto activo no está en marcha. ` +
+        `Pilas encontradas: ${activos.filter((n) => n.startsWith("supabase_db_")).join(", ") || "ninguna"}. ` +
+        "Arranque la pila del proyecto, o indique otra con ACTA_DB_CONTAINER.",
+    );
+  }
+  return esperado;
 }
 
 /**
