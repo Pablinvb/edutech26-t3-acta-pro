@@ -15,8 +15,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   // Orígenes permitidos para los recursos internos del servidor de desarrollo.
-  // Sin esto, abrir la aplicación por 127.0.0.1 impide la hidratación.
-  allowedDevOrigins: ["localhost", "127.0.0.1"],
+  // Sin esto, abrir la aplicación por 127.0.0.1 o por IP interna impide la hidratación.
+  allowedDevOrigins: ["localhost", "127.0.0.1", "172.30.18.30"],
   // @react-pdf/renderer y googleapis no deben empaquetarse: se ejecutan en Node.
   serverExternalPackages: ["@react-pdf/renderer", "googleapis"],
   async headers() {
@@ -24,10 +24,34 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     const chatBackendUrl = process.env.CHAT_BACKEND_URL || "http://127.0.0.1:8081";
+    const agendaBackendUrl =
+      process.env.AGENDA_BACKEND_URL ||
+      process.env.NEXT_PUBLIC_AGENDA_API_URL ||
+      "https://upgraded-space-guacamole-77v6wj7qxppw3pqqv-3001.app.github.dev";
     return [
       {
         source: "/ws/:path*",
         destination: `${chatBackendUrl}/ws/:path*`,
+      },
+      {
+        source: "/api/citas/:path*",
+        destination: `${agendaBackendUrl}/api/citas/:path*`,
+      },
+      {
+        source: "/api/citas",
+        destination: `${agendaBackendUrl}/api/citas`,
+      },
+      {
+        source: "/api/docentes",
+        destination: `${agendaBackendUrl}/api/docentes`,
+      },
+      {
+        source: "/api/horarios",
+        destination: `${agendaBackendUrl}/api/horarios`,
+      },
+      {
+        source: "/api/disponibilidad",
+        destination: `${agendaBackendUrl}/api/disponibilidad`,
       },
     ];
   },
