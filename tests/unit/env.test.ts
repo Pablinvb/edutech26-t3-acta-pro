@@ -16,6 +16,14 @@ const TOUCHED = [
   "DEMO_MODE",
   "ACTA_PREVIEW_SUPABASE_REF",
   "ACTA_MINUTES_PROVIDER",
+  "ACTA_PLAUD_CATALOGUE",
+  // Las demás claves de integración que el guardarraíl vigila. Sin ellas,
+  // una prueba unitaria depende del entorno de despliegue, y entonces no
+  // prueba el código: prueba la máquina.
+  "RESEND_API_KEY",
+  "GOOGLE_CLIENT_SECRET",
+  "RUNACHAY_API_KEY",
+  "ACTA_PLAUD_BRIDGE_KEY",
   "CONTEXT",
   "NETLIFY",
   "DEEPGRAM_DIARIZE_MODEL",
@@ -74,6 +82,27 @@ describe("missingRequiredVariables", () => {
     delete process.env.DEEPGRAM_API_KEY;
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://lmscltbyehofrwtddbfn.supabase.co";
     expect(() => getEnv()).toThrow(/exclusivo/);
+  });
+
+  it("un Preview válido no se rompe por variables del entorno de despliegue", () => {
+    // Esto es lo que tumbó la construcción de producción: el catálogo de
+    // PLAUD venía en `true` desde el entorno y hacía fallar una prueba que
+    // montaba un Preview correcto.
+    const ref = "abcdefghijklmnopqrst";
+    process.env.ACTA_PREVIEW_SUPABASE_REF = ref;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = `https://${ref}.supabase.co`;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-public";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-service";
+    process.env.ACTA_MINUTES_PROVIDER = "simulado";
+    process.env.DEMO_MODE = "false";
+    resetEnvCache();
+    expect(() => getEnv()).not.toThrow();
+
+    // Con el catálogo activo sí debe quejarse: entonces el Preview tocaría
+    // la cuenta de PLAUD de una persona real.
+    process.env.ACTA_PLAUD_CATALOGUE = "true";
+    resetEnvCache();
+    expect(() => getEnv()).toThrow(/aisladas/);
   });
 
   it("trata una variable en blanco como ausente", () => {
