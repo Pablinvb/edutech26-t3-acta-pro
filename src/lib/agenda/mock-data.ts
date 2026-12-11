@@ -1,0 +1,133 @@
+import type { Cita, Docente, Horario, DisponibilidadSlot } from "./types";
+
+export const MOCK_DOCENTES: Docente[] = [
+  { codigo: "DOC-001", nombre_ficticio: "Lic. Carmen Ortiz", materia_principal: "Matemáticas" },
+  { codigo: "DOC-002", nombre_ficticio: "Prof. Jorge Valdivieso", materia_principal: "Lengua y Literatura" },
+  { codigo: "DOC-003", nombre_ficticio: "Lic. Lucía Paredes", materia_principal: "Ciencias Naturales" },
+  { codigo: "DOC-004", nombre_ficticio: "Prof. Miguel Andrade", materia_principal: "Estudios Sociales" },
+  { codigo: "DOC-005", nombre_ficticio: "Lic. Andrés Salazar", materia_principal: "Inglés" },
+  { codigo: "DOC-006", nombre_ficticio: "Msc. Silvia Enríquez", materia_principal: "Educación Cultural y Artística" },
+];
+
+export const MOCK_HORARIOS: Horario[] = [
+  { id: 1, dia: "lunes", hora_inicio: "07:30", hora_fin: "08:15", materia: "Matemáticas", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-001", docente_nombre: "Lic. Carmen Ortiz" },
+  { id: 2, dia: "lunes", hora_inicio: "08:15", hora_fin: "09:00", materia: "Lengua y Literatura", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-002", docente_nombre: "Prof. Jorge Valdivieso" },
+  { id: 3, dia: "lunes", hora_inicio: "09:45", hora_fin: "10:30", materia: "Ciencias Naturales", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-003", docente_nombre: "Lic. Lucía Paredes" },
+  { id: 4, dia: "martes", hora_inicio: "07:30", hora_fin: "08:15", materia: "Estudios Sociales", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-004", docente_nombre: "Prof. Miguel Andrade" },
+  { id: 5, dia: "martes", hora_inicio: "08:15", hora_fin: "09:00", materia: "Inglés", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-005", docente_nombre: "Lic. Andrés Salazar" },
+  { id: 6, dia: "miercoles", hora_inicio: "07:30", hora_fin: "08:15", materia: "Matemáticas", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-001", docente_nombre: "Lic. Carmen Ortiz" },
+  { id: 7, dia: "miercoles", hora_inicio: "08:15", hora_fin: "09:00", materia: "Educación Cultural y Artística", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-006", docente_nombre: "Msc. Silvia Enríquez" },
+  { id: 8, dia: "jueves", hora_inicio: "09:45", hora_fin: "10:30", materia: "Lengua y Literatura", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-002", docente_nombre: "Prof. Jorge Valdivieso" },
+  { id: 9, dia: "viernes", hora_inicio: "10:30", hora_fin: "11:15", materia: "Ciencias Naturales", curso: "5.º EGB", paralelo: "A", docente_codigo: "DOC-003", docente_nombre: "Lic. Lucía Paredes" },
+  { id: 10, dia: "lunes", hora_inicio: "07:30", hora_fin: "08:15", materia: "Lengua y Literatura", curso: "6.º EGB", paralelo: "B", docente_codigo: "DOC-002", docente_nombre: "Prof. Jorge Valdivieso" },
+  { id: 11, dia: "martes", hora_inicio: "08:15", hora_fin: "09:00", materia: "Matemáticas", curso: "6.º EGB", paralelo: "B", docente_codigo: "DOC-001", docente_nombre: "Lic. Carmen Ortiz" },
+  { id: 12, dia: "miercoles", hora_inicio: "10:30", hora_fin: "11:15", materia: "Inglés", curso: "6.º EGB", paralelo: "B", docente_codigo: "DOC-005", docente_nombre: "Lic. Andrés Salazar" },
+];
+
+export const MOCK_CITAS: Cita[] = [
+  {
+    id: 3,
+    estudiante: "Juan Pérez",
+    representante: "María Gómez",
+    telefono: "0999999999",
+    motivo: "consulta de notas",
+    fecha: "2026-12-01",
+    hora: "08:00",
+    duracion_min: 30,
+    estado: "confirmada",
+    notas_seguimiento: "",
+    estado_seguimiento: "pendiente",
+    created_at: "2026-11-28 17:43",
+    updated_at: "2026-11-28 17:43",
+  },
+  {
+    id: 4,
+    estudiante: "Juan Pérez",
+    representante: "María Gómez",
+    telefono: "0999999999",
+    motivo: "Consulta de notas - Docente Paula Delgado (Matemática, paralelos B)",
+    fecha: "2026-12-01",
+    hora: "08:30",
+    duracion_min: 30,
+    estado: "confirmada",
+    notas_seguimiento: "",
+    estado_seguimiento: "pendiente",
+    created_at: "2026-11-28 18:00",
+    updated_at: "2026-11-28 18:00",
+  },
+  {
+    id: 2,
+    estudiante: "Ana López",
+    representante: "Carlos Ruiz",
+    telefono: "0988888888",
+    motivo: "Inscripción",
+    fecha: "2026-12-02",
+    hora: "10:00",
+    duracion_min: 30,
+    estado: "confirmada",
+    notas_seguimiento: "",
+    estado_seguimiento: "pendiente",
+    created_at: "2026-11-28 17:18",
+    updated_at: "2026-11-28 17:18",
+  },
+  {
+    id: 9,
+    estudiante: "Pedro Uquillas",
+    representante: "Fernanda Gallegos",
+    telefono: "0999999999",
+    motivo: "Consulta de notas bajas - Docente Paula Delgado (Matemática, paralelos B)",
+    fecha: "2026-12-03",
+    hora: "13:00",
+    duracion_min: 30,
+    estado: "confirmada",
+    notas_seguimiento: "",
+    estado_seguimiento: "pendiente",
+    created_at: "2026-11-28 20:28",
+    updated_at: "2026-11-28 20:28",
+  },
+  {
+    id: 10,
+    estudiante: "Mateo López",
+    representante: "Andrea López",
+    telefono: "0987654321",
+    motivo: "Consultar sobre sus notas",
+    fecha: "2026-12-04",
+    hora: "16:00",
+    duracion_min: 30,
+    estado: "confirmada",
+    notas_seguimiento: "",
+    estado_seguimiento: "pendiente",
+    created_at: "2026-11-28 21:23",
+    updated_at: "2026-11-28 21:23",
+  },
+  {
+    id: 1,
+    estudiante: "Juan Pérez",
+    representante: "María Gómez",
+    telefono: "0999999999",
+    motivo: "Consulta sobre calificaciones",
+    fecha: "2026-12-01",
+    hora: "09:00",
+    duracion_min: 30,
+    estado: "cancelada",
+    notas_seguimiento: "Reunión exitosa, se acordó plan de mejora",
+    estado_seguimiento: "asistio",
+    created_at: "2026-11-28 17:17",
+    updated_at: "2026-11-28 17:18",
+  },
+];
+
+export function getMockDisponibilidad(fecha: string): { slots: DisponibilidadSlot[] } {
+  const allHours = [
+    "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
+    "11:00", "11:30", "13:00", "13:30", "14:00", "14:30",
+    "15:00", "15:30", "16:00", "16:30",
+  ];
+  const occupied = MOCK_CITAS.filter((c) => c.fecha === fecha && c.estado !== "cancelada").map((c) => c.hora);
+  return {
+    slots: allHours.map((hora) => ({
+      hora,
+      disponible: !occupied.includes(hora),
+    })),
+  };
+}

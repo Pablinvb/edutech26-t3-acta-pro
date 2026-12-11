@@ -5,6 +5,7 @@ import { ActaProLogo } from "@/components/brand";
 import { NavLink } from "@/components/nav-link";
 import { LogoutButton } from "@/components/logout-button";
 import {
+  AgendaIcon,
   CalendarIcon,
   DocumentIcon,
   HomeIcon,
@@ -17,6 +18,7 @@ import type { Session } from "@/lib/session";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: <HomeIcon /> },
+  { href: "/agenda", label: "Control de Agenda", icon: <AgendaIcon /> },
   { href: "/meetings", label: "Reuniones", icon: <CalendarIcon /> },
   { href: "/repository", label: "Actas", icon: <DocumentIcon /> },
   { href: "/seguimiento", label: "Seguimiento", icon: <TrackingIcon /> },
